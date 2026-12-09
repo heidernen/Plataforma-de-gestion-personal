@@ -3,7 +3,7 @@ import { stagger } from '../ui/motion.js';
 import { ring, bars } from '../ui/charts.js';
 import { addDays, weekStart, monthStart, daysInMonth, dow, fmtLong, monthName, range } from '../dates.js';
 import { hours } from '../format.js';
-import { eventError, timeByKind, timeByProject, minutesBetween } from '../analytics/time.js';
+import { eventError, timeByKind, timeByProject, minutesBetween, layoutEvents } from '../analytics/time.js';
 import { areaScores } from '../analytics/scores.js';
 import { newId } from '../store.js';
 
@@ -63,8 +63,9 @@ export function render(ctx) {
       return h('div', { class: `day${d === today ? ' today' : ''}` },
         h('div', { class: 'dh' }, h('strong', {}, `${DIAS[i]} ${d.slice(8)}`), tasks.length > 0 && h('span', { class: 'chip', title: tasks.map(t => t.title).join('\n') }, `${tasks.length} tarea${tasks.length > 1 ? 's' : ''}`)),
         h('div', { class: 'dc', style: { height: `${(H1 - H0) * PX}px` } },
-          ...evs.map(e => { const a = Math.max(H0 * 60, minutesBetween('00:00', e.start)), b = Math.min(H1 * 60, minutesBetween('00:00', e.end)); const [kl, kc] = KIND[e.kind] || KIND.personal;
-            return h('button', { class: `ev${selected === e.id ? ' sel' : ''}`, style: { top: `${((a - H0 * 60) / 60) * PX}px`, height: `${Math.max(20, ((b - a) / 60) * PX - 2)}px`, '--k': kc }, 'aria-label': `${e.title}, ${e.start} a ${e.end}, ${kl}`, onclick: () => { selected = selected === e.id ? null : e.id; update(); } }, h('span', { class: 'clip' }, e.title), h('small', {}, `${e.start}–${e.end}`)); }),
+          ...(() => { const lay = new Map(layoutEvents(evs, { px: PX, h0: H0, h1: H1, minH: 44 }).map(l => [l.id, l]));
+            return evs.filter(e => lay.has(e.id)).map(e => { const l = lay.get(e.id), [kl, kc] = KIND[e.kind] || KIND.personal;
+              return h('button', { class: `ev${selected === e.id ? ' sel' : ''}`, style: { top: `${l.top}px`, height: `${l.height}px`, left: `calc(${(l.col / l.cols) * 100}% + 3px)`, right: `calc(${((l.cols - l.col - 1) / l.cols) * 100}% + 3px)`, '--k': kc }, 'aria-label': `${e.title}, ${e.start} a ${e.end}, ${kl}`, onclick: () => { selected = selected === e.id ? null : e.id; update(); } }, h('span', { class: 'clip' }, e.title), h('small', {}, `${e.start}–${e.end}`)); }); })(),
           d === today && nowMin >= H0 * 60 && nowMin <= H1 * 60 && h('div', { class: 'now', style: { top: `${((nowMin - H0 * 60) / 60) * PX}px` }, 'aria-hidden': 'true' })));
     });
     return h('section', { class: 'card week', 'aria-label': 'Semana' }, h('div', { class: 'wk' }, h('div', { class: 'hours' }, h('div', { class: 'dh' }), ...hourLabels), ...cols));

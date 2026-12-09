@@ -23,3 +23,24 @@ export function timeByProject(state, startIso, endIso) {
   for (const e of state.events.filter(e => e.projectId && inRange(e, startIso, endIso))) m[e.projectId] = (m[e.projectId] || 0) + Math.max(0, minutesBetween(e.start, e.end));
   return Object.entries(m).map(([projectId, minutes]) => ({ projectId, minutes })).sort((a, b) => b.minutes - a.minutes);
 }
+
+/** Geometría de un día: posición en px, altura mínima táctil y columnas para eventos que se solapan (visualmente). */
+export function layoutEvents(evs, { px, h0, h1, minH }) {
+  const items = [];
+  for (const e of evs) {
+    const a = Math.max(h0 * 60, minutesBetween('00:00', e.start)), b = Math.min(h1 * 60, minutesBetween('00:00', e.end));
+    if (b <= a) continue; // fuera del horario visible
+    const top = ((a - h0 * 60) / 60) * px, height = Math.max(minH, ((b - a) / 60) * px - 2);
+    items.push({ id: e.id, top, height, bottom: top + height, col: 0, cols: 1 });
+  }
+  items.sort((x, y) => x.top - y.top || y.bottom - x.bottom);
+  let cluster = [], clusterEnd = -Infinity, colEnds = [];
+  const close = () => { for (const it of cluster) it.cols = colEnds.length; cluster = []; colEnds = []; };
+  for (const it of items) {
+    if (it.top >= clusterEnd) { close(); clusterEnd = -Infinity; }
+    let c = colEnds.findIndex(end => end <= it.top); if (c < 0) { c = colEnds.length; colEnds.push(0); }
+    colEnds[c] = it.bottom; it.col = c; cluster.push(it); clusterEnd = Math.max(clusterEnd, it.bottom);
+  }
+  close();
+  return items.map(({ bottom, ...rest }) => rest);
+}
