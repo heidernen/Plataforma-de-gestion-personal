@@ -1,6 +1,6 @@
 import { createStore } from './store.js';
 import { today, fmtLong } from './dates.js';
-import { h } from './ui/dom.js';
+import { h, toast } from './ui/dom.js';
 import { startSky } from './ui/sky.js';
 import { reduced } from './ui/motion.js';
 import { glyph, AREAS } from './areas.js';
@@ -19,7 +19,13 @@ const NAV = [
 ];
 
 const params = new URLSearchParams(location.search);
-const store = createStore(localStorage, today(), { empty: params.get('empty') === '1' });
+// Si el navegador bloquea localStorage, la app sigue funcionando en memoria y avisa.
+function pickStorage() {
+  try { const k = '__astrolabio_probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return { storage: localStorage, memory: false }; }
+  catch { const m = new Map(); return { memory: true, storage: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } } }; }
+}
+const { storage, memory } = pickStorage();
+const store = createStore(storage, today(), { empty: params.get('empty') === '1' });
 const view = document.getElementById('view');
 const sky = startSky(document.getElementById('sky'));
 document.getElementById('brand-glyph').append(glyph('star', { size: 22, color: 'var(--brass)' }));
@@ -51,12 +57,21 @@ async function render({ transition = false } = {}) {
     node = h('section', { class: 'card' }, h('h1', {}, route.label), h('p', { class: 'muted' }, err && err.code === 'ERR_MODULE_NOT_FOUND' || /Failed to fetch|Cannot find|Unable to resolve/i.test(String(err)) ? 'Esta sección llega pronto.' : `No se pudo mostrar esta sección: ${err.message}`));
   }
   if (my !== seq) return;
-  const swap = () => { view.replaceChildren(node); buildNav(route); document.title = `${route.label} · Astrolabio`; sky.setGlow(route.area || null); if (!transition) scrollTo(0, y); };
-  if (transition && document.startViewTransition && !reduced()) await document.startViewTransition(swap).updateCallbackDone; else swap();
+  const swap = () => { view.replaceChildren(node); try { buildNav(route); } catch (e) { console.error(e); } document.title = `${route.label} · Astrolabio`; sky.setGlow(route.area || null); if (!transition) scrollTo(0, y); };
+  if (transition && document.startViewTransition && !reduced()) {
+    const vt = document.startViewTransition(swap);
+    vt.ready.catch(() => {}); vt.finished.catch(() => {}); // una transición omitida por otra nueva no es un error
+    await vt.updateCallbackDone.catch(() => {});
+  } else swap();
   if (transition) { scrollTo(0, 0); view.focus({ preventScroll: true }); }
   else if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 
-addEventListener('hashchange', () => render({ transition: true }));
+addEventListener('hashchange', () => { if (location.hash && !location.hash.startsWith('#/')) return; render({ transition: true }); });
+document.querySelector('.skip')?.addEventListener('click', e => { e.preventDefault(); view.focus(); view.scrollIntoView(); });
 store.subscribe(() => render());
 if (!location.hash) location.hash = '#/hoy'; else render({ transition: true });
+setTimeout(() => {
+  if (store.notice) toast(store.notice);
+  if (memory) toast('Tu navegador bloquea el almacenamiento: los cambios se perderán al cerrar la pestaña.');
+}, 600);

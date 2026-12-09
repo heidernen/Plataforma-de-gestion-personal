@@ -21,3 +21,10 @@ test('mes de febrero bisiesto cubre 29 días', () => {
   assert.equal(r.start, '2028-02-01'); assert.equal(r.end, '2028-02-29'); clean(r);
 });
 test('informe diario cubre solo hoy', () => { const r = buildReport(makeSeed(T), 'day', T); assert.equal(r.start, T); assert.equal(r.end, T); clean(r); });
+
+test('M4: comparación con el periodo previo usa la misma duración transcurrida', () => {
+  const s = emptyState(); const { addDays: ad, range: rg } = { addDays: (i, n) => { const d = new Date(i + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }, range: null }; void rg;
+  for (let i = -20; i <= 0; i++) s.transactions.push({ id: 'x' + i, date: ad('2026-12-07', i), amount: 50, type: 'expense', category: 'x', note: '', projectId: null, recurring: false });
+  const r = buildReport(s, 'week', '2026-12-07'); // lunes: 1 día transcurrido
+  assert.equal(r.kpis.find(k => k.label === 'Gasto').delta, 0);
+});

@@ -79,7 +79,11 @@ export function render(ctx) {
 
     // pagos próximos + presupuesto
     const pays = nextPayments(state, today, 10);
-    const payCard = h('section', { class: 'card', 'aria-labelledby': 'h-pay' }, h('h2', { id: 'h-pay' }, 'Pagos próximos'),
+    const upT = h('input', { id: 'up-title', type: 'text', placeholder: 'Pago (p. ej. Renta)', maxlength: 60, 'aria-label': 'Nombre del pago', style: { flex: '1 1 140px' } });
+    const upA = h('input', { id: 'up-amount', type: 'number', min: '0.01', step: '0.01', placeholder: 'Monto', 'aria-label': 'Monto del pago', style: { width: '7rem' } });
+    const upD = h('input', { id: 'up-due', type: 'date', value: addDays(today, 7), 'aria-label': 'Fecha de vencimiento' });
+    const upForm = h('form', { class: 'inline', style: { marginBottom: 'var(--s3)' }, onsubmit: e => { e.preventDefault(); const amt = Number(upA.value); if (!upT.value.trim() || !(amt > 0) || !upD.value) { (!upT.value.trim() ? upT : !(amt > 0) ? upA : upD).focus(); return; } store.dispatch({ type: 'upcoming/add', title: upT.value.trim(), amount: amt, due: upD.value }); } }, upT, upA, upD, h('button', { class: 'btn ghost', type: 'submit' }, 'Agregar pago'));
+    const payCard = h('section', { class: 'card', 'aria-labelledby': 'h-pay' }, h('h2', { id: 'h-pay' }, 'Pagos próximos'), upForm,
       pays.length ? h('ul', { class: 'list' }, ...pays.map(p => h('li', {}, h('div', { class: 'grow' }, h('div', { class: 'clip' }, p.title), h('div', { class: 'label' }, `${fmtLong(p.due)} · ${when(p.daysLeft)}`)), h('span', { class: 'num' }, money(p.amount, c)), h('button', { class: 'btn small', onclick: () => store.dispatch({ type: 'upcoming/pay', id: p.id }) }, 'Pagar'))))
         : h('div', { class: 'empty' }, h('strong', {}, 'Sin pagos pendientes'), 'Todo pagado por ahora.'));
     const bud = h('input', { type: 'number', min: '0', step: '10', value: budget, 'aria-label': 'Presupuesto mensual', style: { width: '9rem' } });

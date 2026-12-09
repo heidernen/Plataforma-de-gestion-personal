@@ -25,3 +25,19 @@ test('ordenado por strength desc y con campos válidos', () => {
   for (const i of ins) { assert.ok(i.id && i.title && i.detail); assert.ok(i.strength >= 0 && i.strength <= 1); assert.ok(['positivo', 'atencion', 'neutro'].includes(i.tone)); }
 });
 test('detecta tareas vencidas', () => assert.ok(buildInsights(makeSeed(T), T).some(i => i.id === 'overdue')));
+
+// ---- Revisión final ----
+import { emptyState as _empty } from '../js/seed.js';
+import { range as _range } from '../js/dates.js';
+test('I2: gasto plano no genera tendencia (la semana parcial no cuenta)', () => {
+  const s = _empty(); const T2 = '2026-12-09';
+  for (const d of _range(addDays(T2, -70), T2)) s.transactions.push({ id: 't' + d, date: d, amount: 50, type: 'expense', category: 'x', note: '', projectId: null, recurring: false });
+  assert.ok(!buildInsights(s, T2).some(i => i.id === 'trend-spend'));
+});
+test('I3: hábito con muy pocos días no produce cruce', () => {
+  const s = _empty(); const T2 = '2026-12-09';
+  s.habits.push({ id: 'y', name: 'Yoga', icon: 'x', target: 'daily' });
+  for (const d of _range(addDays(T2, -59), T2)) s.transactions.push({ id: 'o' + d, date: d, amount: 50, type: 'expense', category: 'ocio', note: '', projectId: null, recurring: false });
+  for (const d of [addDays(T2, -2), addDays(T2, -1), T2]) { s.habitLogs.push({ habitId: 'y', date: d }); s.transactions.find(t => t.date === d).amount = 1; }
+  assert.ok(!buildInsights(s, T2).some(i => i.area === 'cruce'));
+});

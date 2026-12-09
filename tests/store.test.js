@@ -57,3 +57,50 @@ test('idea/promote guarda a dónde fue promovida', () => {
   s.dispatch({ type: 'idea/promote', id, to: { kind: 'task', id: 'kX' } });
   assert.equal(s.get().ideas[0].status, 'promoted'); assert.deepEqual(s.get().ideas[0].promotedTo, { kind: 'task', id: 'kX' });
 });
+
+// ---- Revisión final: persistencia, importación y fecha ----
+const baks = st => Object.keys(st.d).filter(k => k.startsWith('astrolabio.v1.bak-'));
+test('C1: JSON corrupto se respalda antes de reemplazar y avisa', () => {
+  const st = mem({ 'astrolabio.v1': '{truncado' }); const s = createStore(st, TODAY);
+  assert.equal(baks(st).length, 1); assert.equal(st.d[baks(st)[0]], '{truncado'); assert.ok(s.notice);
+});
+test('C1: esquema antiguo sin colecciones se migra sin perder datos', () => {
+  const old = { version: 1, settings: { currency: '$', monthlyBudget: 5, name: 'x' }, projects: [{ id: 'OLD', name: 'Viejo', area: 'proyectos', color: '#fff', status: 'active' }], tasks: [] };
+  const s = createStore(mem({ 'astrolabio.v1': JSON.stringify(old) }), TODAY);
+  assert.equal(s.get().projects[0].id, 'OLD'); assert.deepEqual(s.get().reviews, []);
+});
+test('C1: versión futura se respalda y no se pierde', () => {
+  const st = mem({ 'astrolabio.v1': JSON.stringify({ version: 2, settings: {} }) }); createStore(st, TODAY);
+  assert.equal(baks(st).length, 1);
+});
+test('C2: importar elementos inválidos los sanea en vez de romper', () => {
+  const s = createStore(mem(), TODAY, { empty: true }); const j = JSON.parse(s.exportJson());
+  j.tasks = [null, { id: 'x' }, { id: 'ok', title: 'Bien', done: false }];
+  j.transactions = [{ id: 't1', date: '2026-12-01', type: 'expense', category: 'x' }, { id: 't2', date: '2026-12-01', amount: 5, type: 'expense', category: 'x' }];
+  j.events = [{ id: 'e', title: 'e', date: '2026-12-01', start: '09:00', end: '10:00', kind: 'raro' }];
+  j.projects = [{ id: 'p', name: 'P', color: 'url(http://evil)', status: 'active' }];
+  assert.equal(s.importJson(JSON.stringify(j)).ok, true);
+  const st = s.get();
+  assert.deepEqual(st.tasks.map(t => t.id), ['ok']); assert.deepEqual(st.transactions.map(t => t.id), ['t2']);
+  assert.equal(st.events[0].kind, 'personal'); assert.match(st.projects[0].color, /^#[0-9a-f]{3,8}$/i);
+  assert.ok(Number.isFinite(st.tasks[0].estMin));
+});
+test('C3: importar guarda copia del estado anterior', () => {
+  const st = mem(); const s = createStore(st, TODAY); const before = s.exportJson();
+  assert.equal(s.importJson(s.exportJson()).ok, true);
+  assert.equal(st.d['astrolabio.v1.prev'], JSON.stringify(JSON.parse(before)));
+});
+test('I9: el store usa la fecha actual cuando recibe una función', () => {
+  let day = '2026-12-09'; const s = createStore(mem(), () => day);
+  const [a, b] = s.get().tasks.filter(t => !t.done);
+  s.dispatch({ type: 'task/toggle', id: a.id }); day = '2026-12-10'; s.dispatch({ type: 'task/toggle', id: b.id });
+  assert.equal(s.get().tasks.find(t => t.id === a.id).doneOn, '2026-12-09'); assert.equal(s.get().tasks.find(t => t.id === b.id).doneOn, '2026-12-10');
+});
+test('I11: habit/update renombra y habit/remove limpia registros y tareas ligadas', () => {
+  const s = createStore(mem(), TODAY, { empty: true });
+  s.dispatch({ type: 'habit/add', name: 'A' }); const id = s.get().habits[0].id;
+  s.dispatch({ type: 'habit/toggle', habitId: id, date: TODAY }); s.dispatch({ type: 'task/add', title: 't', habitId: id });
+  s.dispatch({ type: 'habit/update', id, patch: { name: 'B' } }); assert.equal(s.get().habits[0].name, 'B');
+  s.dispatch({ type: 'habit/remove', id });
+  assert.equal(s.get().habits.length, 0); assert.equal(s.get().habitLogs.length, 0); assert.equal(s.get().tasks[0].habitId, null);
+});

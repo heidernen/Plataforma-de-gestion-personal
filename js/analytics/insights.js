@@ -12,22 +12,27 @@ export function buildInsights(state, todayIso) {
 
   // 1) Cruce hábito ↔ gasto discrecional (ocio) por día
   const days = range(addDays(todayIso, -59), todayIso);
-  const ocioPorDia = days.map(d => expenses(state, d, d).filter(t => t.category === 'ocio').reduce((a, t) => a + t.amount, 0));
+  const registered = new Set(state.transactions.map(t => t.date)); // sin movimientos ≠ gasto 0
+  const ocioPorDia = Object.fromEntries(days.map(d => [d, expenses(state, d, d).filter(t => t.category === 'ocio').reduce((a, t) => a + t.amount, 0)]));
   for (const h of state.habits) {
     const logs = new Set(state.habitLogs.filter(l => l.habitId === h.id).map(l => l.date));
-    const x = days.map(d => (logs.has(d) ? 1 : 0));
-    const r = pearson(x, ocioPorDia);
+    const first = [...logs].sort()[0]; if (!first) continue;
+    const win = days.filter(d => d >= first && registered.has(d));
+    const x = win.map(d => (logs.has(d) ? 1 : 0)), y = win.map(d => ocioPorDia[d]);
+    const on = x.filter(v => v === 1).length;
+    if (on < 5 || x.length - on < 5) continue;
+    const r = pearson(x, y);
     if (r === null || Math.abs(r) < 0.3) continue;
-    const con = avg(ocioPorDia.filter((_, i) => x[i] === 1)), sin = avg(ocioPorDia.filter((_, i) => x[i] === 0));
+    const con = avg(y.filter((_, i) => x[i] === 1)), sin = avg(y.filter((_, i) => x[i] === 0));
     const menos = r < 0;
     add({ id: `cruce-${h.id}`, area: 'cruce', tone: menos ? 'positivo' : 'atencion',
       title: menos ? `Los días que haces ${h.name} gastas menos en ocio` : `Los días que haces ${h.name} gastas más en ocio`,
-      detail: `Con ${h.name} promedias ${money(con, cur)} de ocio al día; sin él, ${money(sin, cur)}. Correlación ${r.toFixed(2)} en 60 días.`, strength: Math.abs(r) });
+      detail: `Con ${h.name} promedias ${money(con, cur)} de ocio al día; sin él, ${money(sin, cur)}. Correlación ${r.toFixed(2)} en ${x.length} días con registro.`, strength: Math.abs(r) });
   }
 
   // 2) Tendencia de gasto semanal (8 semanas)
   const ws = weekStart(todayIso);
-  const weekly = Array.from({ length: 8 }, (_, i) => { const w = addDays(ws, -7 * (7 - i)); return expenses(state, w, addDays(w, 6)).reduce((a, t) => a + t.amount, 0); });
+  const weekly = Array.from({ length: 8 }, (_, i) => { const w = addDays(ws, -7 * (8 - i)); return expenses(state, w, addDays(w, 6)).reduce((a, t) => a + t.amount, 0); });
   const sl = slope(weekly), m = avg(weekly);
   if (sl !== null && m > 0 && Math.abs(sl) / m >= 0.04) {
     add({ id: 'trend-spend', area: 'finanzas', tone: sl > 0 ? 'atencion' : 'positivo', title: sl > 0 ? 'Tu gasto semanal va en aumento' : 'Tu gasto semanal va a la baja',

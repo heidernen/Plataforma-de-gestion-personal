@@ -30,8 +30,12 @@ export function render(ctx) {
         st.idleDays !== null && h('span', { class: `chip ${st.idleDays >= 10 ? 'warn' : ''}` }, st.idleDays === 0 ? 'Actividad hoy' : `${st.idleDays} d sin actividad`));
     })) : h('div', { class: 'card empty' }, h('strong', {}, 'Aún no hay proyectos'), 'Crea uno arriba o convierte una idea en proyecto.');
 
-    const sel = state.projects.find(p => p.id === selected);
-    return [head, cards, sel && detail(sel, state, c)];
+    const sel = state.projects.find(p => p.id === selected && p.status !== 'done');
+    const finished = state.projects.filter(p => p.status === 'done');
+    const doneSec = finished.length ? h('section', { class: 'card quiet', 'aria-labelledby': 'h-done' }, h('h2', { id: 'h-done' }, 'Terminados'),
+      h('ul', { class: 'list' }, ...finished.map(p => h('li', {}, h('i', { class: 'dot', style: { background: p.color } }), h('span', { class: 'grow clip', title: p.name }, p.name),
+        h('button', { class: 'btn ghost small', onclick: () => store.dispatch({ type: 'project/update', id: p.id, patch: { status: 'active' } }) }, 'Reabrir'))))) : null;
+    return [head, cards, sel && detail(sel, state, c), doneSec].filter(Boolean);
   }
 
   function detail(p, state, c) {
@@ -43,10 +47,10 @@ export function render(ctx) {
     return h('section', { class: 'card hero', 'aria-labelledby': 'h-det' },
       h('div', { class: 'card-head' }, h('h2', { id: 'h-det' }, p.name), h('div', { class: 'row' }, h('span', { class: 'label num' }, `${st.done} de ${st.done + st.open} hechas`),
         h('button', { class: 'btn ghost small', onclick: () => store.dispatch({ type: 'project/update', id: p.id, patch: { status: p.status === 'paused' ? 'active' : 'paused' } }) }, p.status === 'paused' ? 'Reanudar' : 'Pausar'),
-        h('button', { class: 'btn ghost small', onclick: () => store.dispatch({ type: 'project/update', id: p.id, patch: { status: 'done' } }) }, 'Marcar terminado'))),
+        h('button', { class: 'btn ghost small', onclick: () => { selected = null; store.dispatch({ type: 'project/update', id: p.id, patch: { status: 'done' } }); } }, 'Marcar terminado'))),
       h('form', { class: 'inline', onsubmit: e => { e.preventDefault(); if (!title.value.trim()) { title.focus(); return; } store.dispatch({ type: 'task/add', title: title.value.trim(), projectId: p.id, due: due.value || null, estMin: Math.max(5, Number(est.value) || 30), priority: Number(pri.value) }); } }, title, due, est, pri, h('button', { class: 'btn', type: 'submit' }, 'Añadir')),
       tasks.length ? h('ul', { class: 'list', style: { marginTop: 'var(--s3)' } }, ...tasks.map(t => h('li', {},
-        h('input', { type: 'checkbox', class: 'check', checked: t.done, 'aria-label': `${t.done ? 'Reabrir' : 'Completar'}: ${t.title}`, onchange: () => store.dispatch({ type: 'task/toggle', id: t.id }) }),
+        h('input', { id: `pt-${t.id}`, type: 'checkbox', class: 'check', checked: t.done, 'aria-label': `${t.done ? 'Reabrir' : 'Completar'}: ${t.title}`, onchange: () => store.dispatch({ type: 'task/toggle', id: t.id }) }),
         h('div', { class: 'grow' }, h('div', { class: t.done ? 'done-text clip' : 'clip', title: t.title }, t.title), h('div', { class: 'label' }, `${t.estMin} min · ${t.due ? fmtLong(t.due) : 'sin fecha'}`)),
         h('select', { 'aria-label': 'Prioridad de la tarea', onchange: e => store.dispatch({ type: 'task/update', id: t.id, patch: { priority: Number(e.target.value) } }) }, ...[1, 2, 3].map(n => h('option', { value: n, selected: n === t.priority }, PRI[n]))),
         h('button', { class: 'btn ghost small', 'aria-label': `Eliminar tarea ${t.title}`, onclick: () => store.dispatch({ type: 'task/remove', id: t.id }) }, '✕'))))

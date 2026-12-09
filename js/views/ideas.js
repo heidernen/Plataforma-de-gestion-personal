@@ -23,7 +23,7 @@ export function render(ctx) {
       h('div', { class: 'grow', style: { minWidth: '220px' } }, h('div', { style: { overflowWrap: 'anywhere' } }, i.text), h('div', { class: 'row label', style: { marginTop: '4px' } }, fmtLong(i.createdOn), ...i.tags.map(t => h('span', { class: 'chip' }, `#${t}`)))),
       h('div', { class: 'row' },
         h('button', { class: 'btn small', onclick: () => { const id = newId('p'); store.dispatch({ type: 'project/add', id, name: i.text.slice(0, 60) }); store.dispatch({ type: 'idea/promote', id: i.id, to: { kind: 'project', id } }); } }, 'Convertir en proyecto'),
-        sel, h('button', { class: 'btn ghost small', onclick: () => { const id = newId('k'); store.dispatch({ type: 'task/add', id, title: i.text.slice(0, 140), projectId: sel.value || null }); store.dispatch({ type: 'idea/promote', id: i.id, to: { kind: 'task', id } }); } }, 'Convertir en tarea'),
+        sel, h('button', { class: 'btn ghost small', onclick: () => { const id = newId('k'); store.dispatch({ type: 'task/add', id, title: i.text.slice(0, 140), projectId: sel.value || null, due: ctx.today }); store.dispatch({ type: 'idea/promote', id: i.id, to: { kind: 'task', id } }); } }, 'Convertir en tarea'),
         h('button', { class: 'btn ghost small', onclick: () => store.dispatch({ type: 'idea/archive', id: i.id }) }, 'Archivar')));
   };
   const old = i => {

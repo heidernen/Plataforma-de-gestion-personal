@@ -19,7 +19,7 @@ function pendientes({ store, state, today }) {
   const mins = open.reduce((a, t) => a + (t.estMin || 0), 0);
   const item = t => {
     const p = proj(t.projectId);
-    const cb = h('input', { type: 'checkbox', class: 'check', checked: t.done, 'aria-label': `${t.done ? 'Reabrir' : 'Completar'}: ${t.title}`,
+    const cb = h('input', { id: `t-${t.id}`, type: 'checkbox', class: 'check', checked: t.done, 'aria-label': `${t.done ? 'Reabrir' : 'Completar'}: ${t.title}`,
       onchange: e => { e.target.closest('li').classList.add('pop'); setTimeout(() => store.dispatch({ type: 'task/toggle', id: t.id }), 260); } });
     return h('li', {}, cb,
       h('div', { class: 'grow' }, h('div', { class: t.done ? 'done-text clip' : 'clip', title: t.title }, t.title),
@@ -67,7 +67,7 @@ function habitos({ store, state, today }) {
   return h('section', { class: 'card', 'aria-labelledby': 'h-hab' }, h('h2', { id: 'h-hab' }, 'Hábitos de hoy'),
     state.habits.length ? h('ul', { class: 'list' }, ...state.habits.map(hb => {
       const dates = state.habitLogs.filter(l => l.habitId === hb.id).map(l => l.date), done = dates.includes(today), streak = currentStreak(dates, today);
-      return h('li', {}, h('input', { type: 'checkbox', class: 'check', checked: done, 'aria-label': `${hb.name}: ${done ? 'hecho' : 'pendiente'}`, onchange: () => store.dispatch({ type: 'habit/toggle', habitId: hb.id, date: today }) }),
+      return h('li', {}, h('input', { id: `h-${hb.id}`, type: 'checkbox', class: 'check', checked: done, 'aria-label': `${hb.name}: ${done ? 'hecho' : 'pendiente'}`, onchange: () => store.dispatch({ type: 'habit/toggle', habitId: hb.id, date: today }) }),
         areaGlyph('habitos', { size: 14 }), h('span', { class: 'grow clip' }, hb.name), streak > 0 && h('span', { class: 'chip good num' }, `racha ${streak}`));
     })) : h('div', { class: 'empty' }, h('strong', {}, 'Sin hábitos'), 'Crea tu primer hábito en la sección Hábitos.'));
 }

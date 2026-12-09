@@ -52,9 +52,9 @@ export function render(ctx) {
       h('p', { class: 'muted', style: { marginBottom: 'var(--s3)' } }, `Semana del ${fmtLong(target)}. ${rep.kpis.length ? rep.kpis.slice(0, 3).map(k => `${k.label}: ${k.value}`).join(' · ') : 'Aún sin datos.'}`),
       done ? h('p', {}, 'Ya guardaste la revisión de esta semana. Puedes verla en el historial.') : [
         h('p', { class: 'label num' }, `Paso ${step + 1} de ${STEPS.length}`), h('h3', { style: { margin: '2px 0 var(--s2)' } }, st.title), area,
-        h('div', { class: 'row', style: { marginTop: 'var(--s3)' } }, step > 0 && h('button', { class: 'btn ghost', onclick: () => { step--; update(); } }, 'Atrás'),
+        h('div', { class: 'row', style: { marginTop: 'var(--s3)' } }, step > 0 && h('button', { class: 'btn ghost', onclick: () => { step--; update(); document.getElementById('review-text')?.focus(); } }, 'Atrás'),
           h('button', { class: 'btn', onclick: () => {
-            if (!last) { step++; update(); return; }
+            if (!last) { step++; update(); document.getElementById('review-text')?.focus(); return; }
             if (!Object.values(draft).some(v => v.trim())) { toast('Escribe al menos una respuesta.'); return; }
             store.dispatch({ type: 'review/add', period: 'week', start: target, answers: { ...draft } }); draft = { wins: '', lessons: '', focus: '' }; step = 0; toast('Revisión guardada');
           } }, last ? 'Guardar revisión' : 'Siguiente'))]);

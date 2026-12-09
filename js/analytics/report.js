@@ -1,4 +1,4 @@
-import { addDays, weekStart, monthStart, daysInMonth, fmtLong, monthName } from '../dates.js';
+import { addDays, weekStart, monthStart, daysInMonth, fmtLong, monthName, diffDays } from '../dates.js';
 import { pctChange } from './stats.js';
 import { adherence } from './streaks.js';
 import { areaScores } from './scores.js';
@@ -28,9 +28,11 @@ function metrics(state, a, b) {
 export function buildReport(state, period, todayIso) {
   const { start, end } = bounds(period, todayIso);
   const dataEnd = end > todayIso ? todayIso : end;
-  const len = Math.round((new Date(end) - new Date(start)) / 86400000) + 1;
+  // Periodo previo comparable: mismo inicio relativo y misma duración transcurrida
+  const elapsed = diffDays(start, dataEnd) + 1;
+  const prevStart = period === 'day' ? addDays(start, -1) : period === 'week' ? addDays(start, -7) : monthStart(addDays(start, -1));
   const cur = metrics(state, start, dataEnd);
-  const prev = metrics(state, addDays(start, -len), addDays(start, -1));
+  const prev = metrics(state, prevStart, addDays(prevStart, elapsed - 1));
   const c = state.settings.currency;
   const base = { period, start, end, kpis: [], sections: [], insights: [], suggestions: [] };
   if (!cur.hasData) return { ...base, headline: 'Aún no hay datos suficientes para este periodo' };
