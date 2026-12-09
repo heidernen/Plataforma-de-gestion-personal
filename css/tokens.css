@@ -1,0 +1,24 @@
+/* Astrolabio — tokens. Paleta de áreas validada con dataviz/validate_palette (modo oscuro, superficie #0B1026). */
+:root {
+  --ink: #0B1026;          /* tinta nocturna */
+  --nebula: #1B1840;       /* nebulosa */
+  --veil: rgba(27, 24, 64, .62);
+  --veil-solid: #17163A;
+  --line: rgba(233, 196, 106, .16);
+  --line-strong: rgba(233, 196, 106, .42);
+  --brass: #E9C46A;        /* latón: acento de interfaz (no es color de datos) */
+  --ivory: #EDE8DA;
+  --mist: #A3A5C8;         /* texto secundario, contraste ≥ 4.5:1 sobre --ink */
+  --good: #6FD6A0; --warn: #F2B84B; --bad: #FF7A6B;
+
+  --a-habitos: #E5604F; --a-tiempo: #2FA8D0; --a-proyectos: #C29628; --a-ideas: #8F5CE8; --a-finanzas: #36B37E;
+
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-body: ui-sans-serif, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem;
+  --r-sm: 8px; --r-md: 14px; --r-lg: 22px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --dur: 420ms;
+  --rail: 232px;
+}
