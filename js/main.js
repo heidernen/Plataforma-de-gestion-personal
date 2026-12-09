@@ -4,6 +4,7 @@ import { h } from './ui/dom.js';
 import { startSky } from './ui/sky.js';
 import { reduced } from './ui/motion.js';
 import { glyph, AREAS } from './areas.js';
+import { reviewPending } from './analytics/reviews.js';
 
 const NAV = [
   { key: 'hoy', label: 'Hoy', file: 'today', shape: 'star' },
@@ -30,6 +31,7 @@ function buildNav(active) {
   const nav = document.getElementById('nav'); nav.replaceChildren();
   for (const n of NAV) {
     const a = h('a', { href: `#/${n.key}`, 'aria-current': n.key === active.key ? 'page' : null }, n.area ? glyph(n.shape, { color: AREAS[n.area].color }) : glyph(n.shape, { color: 'var(--brass)' }), n.label);
+    if (n.key === 'informes' && reviewPending(store.get(), today())) a.append(h('span', { class: 'dot', title: 'Revisión semanal pendiente', role: 'img', 'aria-label': 'Revisión semanal pendiente' }));
     nav.append(a);
   }
   document.getElementById('rail-foot').textContent = fmtLong(today());
