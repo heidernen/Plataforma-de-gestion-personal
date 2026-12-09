@@ -4,6 +4,7 @@ import { AREAS, AREA_IDS, glyph } from '../areas.js';
 
 // ---- tooltip compartido (capa de hover) ----
 let tipEl = null;
+export function hideTip() { if (tipEl) tipEl.style.display = 'none'; }
 export function attachTip(node, text) {
   const show = e => { if (!tipEl) { tipEl = h('div', { class: 'tip', role: 'tooltip' }); document.body.append(tipEl); } tipEl.textContent = typeof text === 'function' ? text() : text; tipEl.style.display = 'block'; move(e); };
   const move = e => { if (!tipEl) return; const x = Math.min(e.clientX + 14, innerWidth - 250); tipEl.style.left = `${Math.max(8, x)}px`; tipEl.style.top = `${e.clientY + 16}px`; };

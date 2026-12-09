@@ -16,7 +16,8 @@ function append(el, kids) {
 }
 export function h(tag, attrs, ...kids) { const el = document.createElement(tag); apply(el, attrs); append(el, kids); return el; }
 export function s(tag, attrs, ...kids) { const el = document.createElementNS(SVG_NS, tag); apply(el, attrs); append(el, kids); return el; }
-export function toast(msg) {
+export function toast(msg, action) {
   const t = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' }, msg);
-  document.body.append(t); setTimeout(() => t.remove(), 3100);
+  if (action) t.append(h('button', { class: 'toast-act', onclick: () => { action.fn(); t.remove(); } }, action.label));
+  document.body.append(t); setTimeout(() => t.remove(), action ? 6000 : 3100);
 }

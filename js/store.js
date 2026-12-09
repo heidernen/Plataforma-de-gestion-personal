@@ -46,6 +46,7 @@ export function createStore(storage, today = realToday, opts = {}) {
     'habit/update': a => upd('habits', a.id, x => ({ ...x, ...a.patch })),
     'habit/remove': a => { rm('habits', a.id); state.habitLogs = state.habitLogs.filter(l => l.habitId !== a.id); state.tasks = state.tasks.map(t => (t.habitId === a.id ? { ...t, habitId: null } : t)); },
     'tx/add': a => state.transactions.push({ id: uid('t'), date: a.date ?? nowIso(), amount: a.amount, type: a.txType ?? 'expense', category: a.category ?? 'otros', note: a.note ?? '', projectId: a.projectId ?? null, recurring: false }),
+    'tx/restore': a => { if (a.tx && !state.transactions.some(t => t.id === a.tx.id)) state.transactions.push({ ...a.tx }); },
     'tx/remove': a => rm('transactions', a.id),
     'upcoming/add': a => state.upcoming.push({ id: uid('u'), title: a.title, amount: a.amount, due: a.due }),
     'upcoming/pay': a => { const u = state.upcoming.find(x => x.id === a.id); if (!u) return; rm('upcoming', a.id); state.transactions.push({ id: uid('t'), date: nowIso(), amount: u.amount, type: 'expense', category: 'pagos', note: u.title, projectId: null, recurring: false }); },

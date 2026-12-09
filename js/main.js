@@ -3,6 +3,8 @@ import { today, fmtLong } from './dates.js';
 import { h, toast } from './ui/dom.js';
 import { startSky } from './ui/sky.js';
 import { reduced } from './ui/motion.js';
+import { decorate } from './ui/decorate.js';
+import { hideTip } from './ui/charts.js';
 import { glyph, AREAS } from './areas.js';
 import { reviewPending } from './analytics/reviews.js';
 
@@ -57,6 +59,8 @@ async function render({ transition = false } = {}) {
     node = h('section', { class: 'card' }, h('h1', {}, route.label), h('p', { class: 'muted' }, err && err.code === 'ERR_MODULE_NOT_FOUND' || /Failed to fetch|Cannot find|Unable to resolve/i.test(String(err)) ? 'Esta sección llega pronto.' : `No se pudo mostrar esta sección: ${err.message}`));
   }
   if (my !== seq) return;
+  try { decorate(node, route); } catch (e) { console.error(e); }
+  hideTip();
   const swap = () => { view.replaceChildren(node); try { buildNav(route); } catch (e) { console.error(e); } document.title = `${route.label} · Astrolabio`; sky.setGlow(route.area || null); if (!transition) scrollTo(0, y); };
   if (transition && document.startViewTransition && !reduced()) {
     const vt = document.startViewTransition(swap);

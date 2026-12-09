@@ -1,11 +1,11 @@
 import { s } from './ui/dom.js';
 
 export const AREAS = {
-  tiempo:    { id: 'tiempo',    label: 'Tiempo',    color: 'var(--a-tiempo)',    hex: '#2FA8D0', shape: 'circle',   route: '#/calendario' },
-  proyectos: { id: 'proyectos', label: 'Proyectos', color: 'var(--a-proyectos)', hex: '#C29628', shape: 'triangle', route: '#/proyectos' },
-  ideas:     { id: 'ideas',     label: 'Ideas',     color: 'var(--a-ideas)',     hex: '#8F5CE8', shape: 'diamond',  route: '#/ideas' },
-  finanzas:  { id: 'finanzas',  label: 'Finanzas',  color: 'var(--a-finanzas)',  hex: '#36B37E', shape: 'square',   route: '#/finanzas' },
-  habitos:   { id: 'habitos',   label: 'Hábitos',   color: 'var(--a-habitos)',   hex: '#E5604F', shape: 'pentagon', route: '#/habitos' }
+  tiempo:    { id: 'tiempo',    label: 'Tiempo',    color: 'var(--a-tiempo)',    hex: '#2FA8D0', shape: 'circle',   route: '#/calendario', emoji: '🗓️' },
+  proyectos: { id: 'proyectos', label: 'Proyectos', color: 'var(--a-proyectos)', hex: '#C29628', shape: 'triangle', route: '#/proyectos', emoji: '🚀' },
+  ideas:     { id: 'ideas',     label: 'Ideas',     color: 'var(--a-ideas)',     hex: '#8F5CE8', shape: 'diamond',  route: '#/ideas', emoji: '💡' },
+  finanzas:  { id: 'finanzas',  label: 'Finanzas',  color: 'var(--a-finanzas)',  hex: '#36B37E', shape: 'square',   route: '#/finanzas', emoji: '💰' },
+  habitos:   { id: 'habitos',   label: 'Hábitos',   color: 'var(--a-habitos)',   hex: '#E5604F', shape: 'pentagon', route: '#/habitos', emoji: '🌱' }
 };
 export const AREA_IDS = Object.keys(AREAS);
 

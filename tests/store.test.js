@@ -104,3 +104,15 @@ test('I11: habit/update renombra y habit/remove limpia registros y tareas ligada
   s.dispatch({ type: 'habit/remove', id });
   assert.equal(s.get().habits.length, 0); assert.equal(s.get().habitLogs.length, 0); assert.equal(s.get().tasks[0].habitId, null);
 });
+test('tx/restore devuelve un movimiento eliminado (deshacer)', () => {
+  const mem = new Map(); const st = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) };
+  const s = createStore(st, '2026-12-09');
+  s.dispatch({ type: 'tx/add', amount: 7.25, txType: 'expense', category: 'prueba', date: '2026-12-09' });
+  const tx = s.get().transactions.find(t => t.category === 'prueba');
+  s.dispatch({ type: 'tx/remove', id: tx.id });
+  assert.equal(s.get().transactions.some(t => t.id === tx.id), false);
+  s.dispatch({ type: 'tx/restore', tx });
+  assert.equal(s.get().transactions.filter(t => t.id === tx.id).length, 1);
+  s.dispatch({ type: 'tx/restore', tx });
+  assert.equal(s.get().transactions.filter(t => t.id === tx.id).length, 1, 'no duplica');
+});

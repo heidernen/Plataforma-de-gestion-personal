@@ -1,4 +1,4 @@
-import { h } from '../ui/dom.js';
+import { h, toast } from '../ui/dom.js';
 import { stagger, countUp } from '../ui/motion.js';
 import { flowRiver, bars } from '../ui/charts.js';
 import { addDays, monthStart, daysInMonth, monthName, fmtLong } from '../dates.js';
@@ -26,7 +26,7 @@ export function render(ctx) {
     const used = budget > 0 ? gasto / budget : null;
     const endIso = month === monthStart(today) ? today : addDays(month, daysInMonth(month) - 1);
 
-    const kpi = (label, value, fmt) => { const big = h('div', { class: 'mid' }); countUp(big, value, { format: fmt }); return h('div', { class: 'card' }, h('div', { class: 'label' }, label), big); };
+    const kpi = (label, value, fmt) => { const big = h('div', { class: 'mid' }); countUp(big, value, { format: fmt }); return h('div', { class: 'card' }, h('div', { class: 'label' }, h('span', { 'aria-hidden': 'true' }, ({ Ingresos: '💵 ', Gastos: '🧾 ', Ahorro: '🐷 ' })[label] || ''), label), big); };
     const head = h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Finanzas'), h('p', {}, 'Tu dinero, mes a mes, conectado con tus proyectos.')),
       h('div', { class: 'row' }, h('button', { class: 'btn ghost small', 'aria-label': 'Mes anterior', onclick: () => { month = shiftMonth(month, -1); catFilter = 'todas'; update(); } }, '‹'),
         h('strong', { class: 'num', style: { minWidth: '9ch', textAlign: 'center', textTransform: 'capitalize' } }, `${monthName(month)} ${month.slice(0, 4)}`),
@@ -67,6 +67,7 @@ export function render(ctx) {
 
     // lista con filtro
     const allCats = [...new Set(txs.map(t => t.category))].sort();
+    if (catFilter !== 'todas' && !allCats.includes(catFilter)) catFilter = 'todas';
     const shown = txs.filter(t => catFilter === 'todas' || t.category === catFilter).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40);
     const proj = id => state.projects.find(p => p.id === id);
     const list = h('section', { class: 'card', 'aria-labelledby': 'h-list' }, h('div', { class: 'card-head' }, h('h2', { id: 'h-list' }, 'Movimientos'),
@@ -74,7 +75,7 @@ export function render(ctx) {
       shown.length ? h('ul', { class: 'list' }, ...shown.map(t => h('li', {}, h('span', { class: 'label num', style: { minWidth: '4.5rem' } }, t.date.slice(5).split('-').reverse().join('/')),
         h('div', { class: 'grow' }, h('div', { class: 'clip', title: t.note || t.category }, t.note || t.category), h('div', { class: 'label clip' }, [t.note ? t.category : null, proj(t.projectId) ? proj(t.projectId).name : null].filter(Boolean).join(' · ') || '\u00a0')),
         h('span', { class: `num ${t.type === 'income' ? 'delta up' : ''}`, style: { whiteSpace: 'nowrap' } }, `${t.type === 'income' ? '+' : '−'}${money(t.amount, c).replace('−', '')}`),
-        h('button', { class: 'btn ghost small', 'aria-label': `Eliminar movimiento ${t.note || t.category}`, onclick: () => store.dispatch({ type: 'tx/remove', id: t.id }) }, '✕'))))
+        h('button', { class: 'btn ghost small', 'aria-label': `Eliminar movimiento ${t.note || t.category}`, onclick: () => { store.dispatch({ type: 'tx/remove', id: t.id }); toast('Movimiento eliminado', { label: 'Deshacer', fn: () => store.dispatch({ type: 'tx/restore', tx: t }) }); } }, '✕'))))
         : h('div', { class: 'empty' }, h('strong', {}, 'Sin movimientos'), 'No hay movimientos con este filtro.'));
 
     // pagos próximos + presupuesto

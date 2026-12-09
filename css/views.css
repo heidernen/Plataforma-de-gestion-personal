@@ -44,3 +44,21 @@ details summary { list-style-position: inside; }
   .nav a { min-width: 60px; font-size: .64rem; white-space: nowrap; }
   main { padding-top: var(--s5); }
 }
+
+/* ── Capa visual: insignias, ilustraciones y astrolabio ── */
+h1 { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.title-badge { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; font-size: .8em; border-radius: 14px; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--c) 45%, transparent), color-mix(in srgb, var(--c) 12%, transparent)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--c) 35%, transparent); font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; line-height: 1; }
+.h-emoji { margin-right: .4em; font-size: .9em; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.empty-art { display: block; margin: 0 auto var(--s2); }
+.twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.astrolabe { flex: none; filter: drop-shadow(0 0 18px rgba(233, 196, 106, .25)); }
+.astro-ring { transform-origin: 0 0; }
+.astro-ring.slow { animation: spin 180s linear infinite; }
+.astro-ring.rev { animation: spin 120s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hero-art { gap: var(--s4); }
+.toast:has(.toast-act) { animation-duration: 6s; display: flex; align-items: center; gap: var(--s3); }
+.toast-act { background: none; border: 0; color: var(--brass); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0 .25rem; min-height: 32px; }
+@media (max-width: 640px) { .hero-art .astrolabe { display: none; } }
+@media (prefers-reduced-motion: reduce) { .twinkle, .astro-ring { animation: none; } }

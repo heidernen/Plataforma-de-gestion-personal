@@ -1,6 +1,7 @@
 import { h } from '../ui/dom.js';
 import { stagger, countUp } from '../ui/motion.js';
 import { ring, sparkline } from '../ui/charts.js';
+import { astrolabe } from '../ui/art.js';
 import { areaGlyph } from '../areas.js';
 import { fmtLong, addDays } from '../dates.js';
 import { money, hours } from '../format.js';
@@ -24,7 +25,7 @@ function pendientes({ store, state, today }) {
     return h('li', {}, cb,
       h('div', { class: 'grow' }, h('div', { class: t.done ? 'done-text clip' : 'clip', title: t.title }, t.title),
         h('div', { class: 'row label' }, p && h('span', { class: 'proj' }, h('i', { class: 'dot', style: { background: p.color } }), p.name), h('span', {}, `${t.estMin} min`))),
-      !t.done && t.due < today && h('span', { class: 'chip bad' }, 'vencida'));
+      !t.done && t.due < today && h('span', { class: 'chip bad' }, '⚠️ vencida'));
   };
   const input = h('input', { id: 'quick-task', type: 'text', placeholder: 'Nuevo pendiente… (Enter)', style: { width: '100%' }, 'aria-label': 'Nuevo pendiente para hoy', maxlength: 140,
     onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()) { store.dispatch({ type: 'task/add', title: e.target.value.trim(), due: today }); } } });
@@ -68,7 +69,7 @@ function habitos({ store, state, today }) {
     state.habits.length ? h('ul', { class: 'list' }, ...state.habits.map(hb => {
       const dates = state.habitLogs.filter(l => l.habitId === hb.id).map(l => l.date), done = dates.includes(today), streak = currentStreak(dates, today);
       return h('li', {}, h('input', { id: `h-${hb.id}`, type: 'checkbox', class: 'check', checked: done, 'aria-label': `${hb.name}: ${done ? 'hecho' : 'pendiente'}`, onchange: () => store.dispatch({ type: 'habit/toggle', habitId: hb.id, date: today }) }),
-        areaGlyph('habitos', { size: 14 }), h('span', { class: 'grow clip' }, hb.name), streak > 0 && h('span', { class: 'chip good num' }, `racha ${streak}`));
+        areaGlyph('habitos', { size: 14 }), h('span', { class: 'grow clip' }, hb.name), streak > 0 && h('span', { class: 'chip good num' }, `🔥 racha ${streak}`));
     })) : h('div', { class: 'empty' }, h('strong', {}, 'Sin hábitos'), 'Crea tu primer hábito en la sección Hábitos.'));
 }
 
@@ -80,7 +81,7 @@ export function render(ctx) {
   const root = h('div', { class: 'stack' },
     h('header', { class: 'page-head' },
       h('div', {}, h('h1', {}, `${greeting()}${name ? `, ${name}` : ''}`), h('p', {}, fmtLong(today))),
-      h('div', { class: 'row' }, h('div', { class: 'label', style: { textAlign: 'right' } }, 'Brillo de tu semana'), ring(avg, { label: '/100', size: 84, title: `Brillo de la semana ${avg} de 100` }))),
+      h('div', { class: 'row hero-art' }, astrolabe({ size: 132 }), h('div', { class: 'label', style: { textAlign: 'right' } }, 'Brillo de tu semana'), ring(avg, { label: '/100', size: 84, title: `Brillo de la semana ${avg} de 100` }))),
     h('div', { class: 'grid two' }, pendientes(ctx), finanzas(ctx)),
     h('div', { class: 'grid two' }, agenda(ctx), habitos(ctx)),
     top && h('section', { class: 'card quiet' }, h('div', { class: 'row spread' }, h('div', { class: 'grow' }, h('div', { class: 'label' }, 'Lo que notamos'), h('h3', {}, top.title), h('p', { class: 'muted' }, top.detail)), h('a', { class: 'btn ghost small', href: '#/informes' }, 'Ver informe'))));
