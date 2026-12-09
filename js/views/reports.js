@@ -61,10 +61,12 @@ export function render(ctx) {
   }
 
   function history(state) {
-    const list = [...state.reviews].sort((a, b) => b.start.localeCompare(a.start));
+    const notes = state.reviews.filter(r => r.period === 'day').sort((a, b) => b.start.localeCompare(a.start)).slice(0, 7);
+    const list = state.reviews.filter(r => r.period !== 'day').sort((a, b) => b.start.localeCompare(a.start));
     return h('section', { class: 'card quiet', 'aria-labelledby': 'h-hist' }, h('h2', { id: 'h-hist' }, 'Historial de revisiones'),
       list.length ? h('ul', { class: 'list' }, ...list.map(rv => h('li', { style: { display: 'block' } }, h('details', {}, h('summary', { style: { cursor: 'pointer' } }, `Semana del ${fmtLong(rv.start)}`),
-        ...STEPS.map(s => h('p', { style: { margin: '6px 0' } }, h('span', { class: 'label' }, `${s.title} `), h('br'), (rv.answers && rv.answers[s.key]) || '—')))))) : h('div', { class: 'empty' }, h('strong', {}, 'Aún no hay revisiones'), 'Tu primera revisión semanal aparecerá aquí.'));
+        ...STEPS.map(s => h('p', { style: { margin: '6px 0' } }, h('span', { class: 'label' }, `${s.title} `), h('br'), (rv.answers && rv.answers[s.key]) || '—')))))) : h('div', { class: 'empty' }, h('strong', {}, 'Aún no hay revisiones'), 'Tu primera revisión semanal aparecerá aquí.'),
+      notes.length > 0 && h('div', { style: { marginTop: 'var(--s4)' } }, h('h3', {}, '📝 Notas del día'), h('ul', { class: 'list' }, ...notes.map(n => h('li', {}, h('span', { class: 'label' }, fmtLong(n.start)), h('span', { class: 'grow' }, (n.answers && n.answers.note) || '—'))))));
   }
   update();
   return host;

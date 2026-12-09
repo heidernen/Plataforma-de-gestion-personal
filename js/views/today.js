@@ -2,13 +2,16 @@ import { h } from '../ui/dom.js';
 import { stagger, countUp } from '../ui/motion.js';
 import { ring, sparkline } from '../ui/charts.js';
 import { astrolabe } from '../ui/art.js';
+import { repeatSelect } from '../ui/repeat.js';
+import { toast } from '../ui/dom.js';
 import { areaGlyph } from '../areas.js';
 import { fmtLong, addDays } from '../dates.js';
 import { money, hours } from '../format.js';
 import { areaScores } from '../analytics/scores.js';
 import { buildInsights } from '../analytics/insights.js';
 import { monthSummary, dailySeries, nextPayments } from '../analytics/finance.js';
-import { habitDates } from '../analytics/habits.js';
+import { habitDates, pauseDays } from '../analytics/habits.js';
+import { habitControl } from '../ui/habitctl.js';
 import { habitStreak } from '../analytics/streaks.js';
 
 const greeting = () => { const hr = new Date().getHours(); return hr < 6 ? 'Buenas noches' : hr < 12 ? 'Buenos días' : hr < 20 ? 'Buenas tardes' : 'Buenas noches'; };
@@ -28,14 +31,17 @@ function pendientes({ store, state, today }) {
         h('div', { class: 'row label' }, p && h('span', { class: 'proj' }, h('i', { class: 'dot', style: { background: p.color } }), p.name), h('span', {}, `${t.estMin} min`))),
       !t.done && t.due < today && h('span', { class: 'chip bad' }, '⚠️ vencida'));
   };
-  const input = h('input', { id: 'quick-task', type: 'text', placeholder: 'Nuevo pendiente… (Enter)', style: { width: '100%' }, 'aria-label': 'Nuevo pendiente para hoy', maxlength: 140,
-    onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()) { store.dispatch({ type: 'task/add', title: e.target.value.trim(), due: today }); } } });
+  const rep = repeatSelect('Repetición del pendiente');
+  const input = h('input', { id: 'quick-task', type: 'text', placeholder: 'Nuevo pendiente… (Enter)', style: { flex: '1 1 200px' }, 'aria-label': 'Nuevo pendiente para hoy', maxlength: 140,
+    onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()) { const title = e.target.value.trim();
+      if (rep.value) store.dispatch({ type: 'rule/add', rule: { kind: 'task', every: rep.value, startOn: today, template: { title, estMin: 30, priority: 2 } } });
+      else store.dispatch({ type: 'task/add', title, due: today }); } } });
   return h('section', { class: 'card', 'aria-labelledby': 'h-pend' },
     h('div', { class: 'card-head' }, h('h2', { id: 'h-pend' }, 'Pendientes de hoy'), h('span', { class: 'label num' }, open.length ? `${open.length} por hacer · ${hours(mins)}` : 'Todo al día')),
     open.length || doneToday.length
       ? h('ul', { class: 'list' }, ...open.map(item), ...doneToday.map(item))
       : h('div', { class: 'empty' }, h('strong', {}, 'Cielo despejado'), 'No tienes pendientes para hoy. Añade el primero abajo.'),
-    h('div', { style: { marginTop: 'var(--s3)' } }, input));
+    h('div', { class: 'row', style: { marginTop: 'var(--s3)' } }, input, rep));
 }
 
 function finanzas({ state, today }) {
@@ -58,6 +64,20 @@ function finanzas({ state, today }) {
     h('a', { href: '#/finanzas', class: 'label', style: { display: 'inline-block', marginTop: 'var(--s3)' } }, 'Ver todas las finanzas'));
 }
 
+function cierre({ store, state, today }) {
+  const doneToday = state.tasks.filter(t => t.done && t.doneOn === today).length, open = state.tasks.filter(t => !t.done && t.due && t.due <= today);
+  const habitsDone = state.habits.filter(hb => habitDates(state, hb).includes(today)).length, tomorrow = addDays(today, 1);
+  const note = state.reviews.find(r => r.period === 'day' && r.start === today);
+  const input = h('input', { id: 'day-note', type: 'text', maxlength: 200, placeholder: '¿Qué salió bien hoy? (opcional)', 'aria-label': 'Nota del día', value: note ? note.answers.note || '' : '', style: { flex: '1 1 240px' } });
+  const stale = !state.settings.lastExport || (new Date(today) - new Date(state.settings.lastExport)) / 86400000 > 14;
+  return h('section', { class: 'card quiet', 'aria-labelledby': 'h-close' }, h('h2', { id: 'h-close' }, 'Cierre del día'),
+    h('p', { class: 'muted' }, `Hoy completaste ${doneToday} pendiente${doneToday === 1 ? '' : 's'} y ${habitsDone} de ${state.habits.length} hábitos.${open.length ? ` Quedan ${open.length} abiertos.` : ' Todo al día.'}`),
+    h('div', { class: 'row', style: { marginTop: 'var(--s3)' } }, input,
+      h('button', { class: 'btn ghost small', onclick: () => { if (input.value.trim()) { store.dispatch({ type: 'review/add', period: 'day', start: today, answers: { note: input.value.trim().slice(0, 200) } }); toast('Nota del día guardada'); } else input.focus(); } }, 'Guardar nota'),
+      open.length > 0 && h('button', { class: 'btn small', onclick: () => { for (const t of open) store.dispatch({ type: 'task/update', id: t.id, patch: { due: tomorrow } }); toast(`${open.length} pendientes pasaron a mañana`); } }, `Pasar ${open.length} a mañana`)),
+    stale && h('p', { class: 'label', style: { marginTop: 'var(--s3)' } }, '💾 Hace más de dos semanas que no exportas una copia. ', h('a', { href: '#/ajustes' }, 'Hacer copia ahora')));
+}
+
 function agenda({ state, today }) {
   const evs = state.events.filter(e => e.date === today).sort((a, b) => a.start.localeCompare(b.start));
   return h('section', { class: 'card', 'aria-labelledby': 'h-ag' }, h('h2', { id: 'h-ag' }, 'Agenda'),
@@ -67,9 +87,9 @@ function agenda({ state, today }) {
 
 function habitos({ store, state, today }) {
   return h('section', { class: 'card', 'aria-labelledby': 'h-hab' }, h('h2', { id: 'h-hab' }, 'Hábitos de hoy'),
-    state.habits.length ? h('ul', { class: 'list' }, ...state.habits.map(hb => {
+    state.habits.filter(hb => !pauseDays(hb).has(today)).length ? h('ul', { class: 'list' }, ...state.habits.filter(hb => !pauseDays(hb).has(today)).map(hb => {
       const dates = habitDates(state, hb), done = dates.includes(today), streak = habitStreak(hb, dates, today).n;
-      return h('li', {}, h('input', { id: `h-${hb.id}`, type: 'checkbox', class: 'check', checked: done, 'aria-label': `${hb.name}: ${done ? 'hecho' : 'pendiente'}`, onchange: () => store.dispatch({ type: 'habit/toggle', habitId: hb.id, date: today }) }),
+      return h('li', {}, habitControl(store, state, hb, today, `h-${hb.id}`, done),
         areaGlyph('habitos', { size: 14 }), h('span', { class: 'grow clip' }, hb.name), streak > 0 && h('span', { class: 'chip good num' }, `🔥 racha ${streak}`));
     })) : h('div', { class: 'empty' }, h('strong', {}, 'Sin hábitos'), 'Crea tu primer hábito en la sección Hábitos.'));
 }
@@ -85,6 +105,7 @@ export function render(ctx) {
       h('div', { class: 'row hero-art' }, astrolabe({ size: 132 }), h('div', { class: 'label', style: { textAlign: 'right' } }, 'Brillo de tu semana'), ring(avg, { label: '/100', size: 84, title: `Brillo de la semana ${avg} de 100` }))),
     h('div', { class: 'grid two' }, pendientes(ctx), finanzas(ctx)),
     h('div', { class: 'grid two' }, agenda(ctx), habitos(ctx)),
+    cierre(ctx),
     top && h('section', { class: 'card quiet' }, h('div', { class: 'row spread' }, h('div', { class: 'grow' }, h('div', { class: 'label' }, 'Lo que notamos'), h('h3', {}, top.title), h('p', { class: 'muted' }, top.detail)), h('a', { class: 'btn ghost small', href: '#/informes' }, 'Ver informe'))));
   if (ctx.animate) stagger(root);
   return root;

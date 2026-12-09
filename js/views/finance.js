@@ -4,9 +4,12 @@ import { flowRiver, bars } from '../ui/charts.js';
 import { addDays, monthStart, daysInMonth, monthName, fmtLong } from '../dates.js';
 import { money, pct } from '../format.js';
 import { dailySeries, nextPayments } from '../analytics/finance.js';
+import { categoryBudgets } from '../analytics/budgets.js';
+import { importTransactions } from '../analytics/csv.js';
+import { repeatSelect, EVERY } from '../ui/repeat.js';
 import { pctChange } from '../analytics/stats.js';
 
-let month = null, catFilter = 'todas';
+let month = null, catFilter = 'todas', csvPreview = null;
 const shiftMonth = (iso, n) => { const [y, m] = iso.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
 const inMonth = (t, ms) => t.date >= ms && t.date <= addDays(ms, daysInMonth(ms) - 1);
 const sum = (list, type) => list.filter(t => t.type === type).reduce((a, t) => a + t.amount, 0);
@@ -57,12 +60,13 @@ export function render(ctx) {
       type: h('select', { 'aria-label': 'Tipo' }, h('option', { value: 'expense' }, 'Gasto'), h('option', { value: 'income' }, 'Ingreso')),
       cat: h('input', { type: 'text', list: 'cats', placeholder: 'Categoría', 'aria-label': 'Categoría', maxlength: 30 }),
       note: h('input', { type: 'text', placeholder: 'Nota (opcional)', 'aria-label': 'Nota', maxlength: 80 }),
-      proj: h('select', { 'aria-label': 'Proyecto' }, h('option', { value: '' }, 'Sin proyecto'), ...state.projects.map(p => h('option', { value: p.id }, p.name))) };
+      proj: h('select', { 'aria-label': 'Proyecto' }, h('option', { value: '' }, 'Sin proyecto'), ...state.projects.map(p => h('option', { value: p.id }, p.name))), rep: repeatSelect('Repetición del movimiento') };
     const form = h('form', { class: 'inline', novalidate: true, onsubmit: e => {
       e.preventDefault(); const amount = Number(f.amount.value);
       if (!f.amount.value || !Number.isFinite(amount) || amount <= 0) { err.textContent = 'Escribe un monto mayor que 0.'; f.amount.focus(); return; }
+      if (f.rep.value) { store.dispatch({ type: 'rule/add', rule: { kind: 'tx', every: f.rep.value, startOn: today, template: { amount, txType: f.type.value, category: f.cat.value.trim() || 'otros', note: f.note.value.trim(), projectId: f.proj.value || null } } }); return; }
       store.dispatch({ type: 'tx/add', amount, txType: f.type.value, category: f.cat.value.trim() || 'otros', note: f.note.value.trim(), projectId: f.proj.value || null, date: month === monthStart(today) ? today : month });
-    } }, f.amount, f.type, f.cat, h('datalist', { id: 'cats' }, ...Object.keys({ ...cats, ...prevCats }).map(k => h('option', { value: k }))), f.note, f.proj, h('button', { class: 'btn', type: 'submit' }, 'Registrar'));
+    } }, f.amount, f.type, f.cat, h('datalist', { id: 'cats' }, ...Object.keys({ ...cats, ...prevCats }).map(k => h('option', { value: k }))), f.note, f.proj, f.rep, h('button', { class: 'btn', type: 'submit' }, 'Registrar'));
     const add = h('section', { class: 'card', 'aria-labelledby': 'h-add' }, h('h2', { id: 'h-add' }, 'Registrar movimiento'), form, err);
 
     // lista con filtro
@@ -92,7 +96,27 @@ export function render(ctx) {
       h('form', { class: 'inline', onsubmit: e => { e.preventDefault(); const v = Number(bud.value); if (Number.isFinite(v) && v >= 0) store.dispatch({ type: 'settings/update', patch: { monthlyBudget: v } }); } }, bud, h('button', { class: 'btn ghost', type: 'submit' }, 'Guardar')),
       h('p', { class: 'label', style: { marginTop: 'var(--s2)' } }, 'Con 0 se desactiva la barra de presupuesto.'));
 
-    return [head, kpis, h('div', { class: 'grid two' }, flow, catCard), h('div', { class: 'grid two' }, add, h('div', { class: 'stack' }, payCard, budCard)), list];
+    // presupuestos por categoría
+    const cb = categoryBudgets(state, today), catIn = h('input', { type: 'text', list: 'cats', placeholder: 'Categoría', 'aria-label': 'Categoría del presupuesto', maxlength: 30, style: { flex: '1 1 120px' } }), catAmt = h('input', { type: 'number', min: '0', step: '10', placeholder: 'Monto', 'aria-label': 'Monto del presupuesto de la categoría', style: { width: '7rem' } });
+    const catBudCard = h('section', { class: 'card', 'aria-labelledby': 'h-cbud' }, h('h2', { id: 'h-cbud' }, 'Presupuesto por categoría'),
+      cb.length ? h('ul', { class: 'list' }, ...cb.map(b => h('li', {}, h('div', { class: 'grow' }, h('div', { class: 'row spread' }, h('span', {}, b.category), h('span', { class: `chip num ${b.state === 'over' ? 'bad' : b.state === 'warn' ? 'warn' : ''}` }, `${b.state === 'over' ? '⚠️ ' : ''}${money(b.spent, c)} de ${money(b.budget, c)}`)),
+        h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.min(100, Math.round(b.used * 100)), 'aria-label': `Uso del presupuesto de ${b.category}` }, h('i', { style: { width: `${Math.min(100, b.used * 100)}%`, background: b.state === 'over' ? 'var(--bad)' : b.state === 'warn' ? 'var(--warn)' : 'var(--a-finanzas)' } }))),
+        h('button', { class: 'btn ghost small', 'aria-label': `Quitar presupuesto de ${b.category}`, onclick: () => store.dispatch({ type: 'budget/set', category: b.category, amount: 0 }) }, '✕'))))
+        : h('div', { class: 'empty' }, h('strong', {}, 'Sin presupuestos por categoría'), 'Fija un límite mensual para comida, ocio u otra categoría.'),
+      h('form', { class: 'inline', style: { marginTop: 'var(--s3)' }, onsubmit: e => { e.preventDefault(); const v = Number(catAmt.value), k = catIn.value.trim(); if (!k || !(v > 0)) { (!k ? catIn : catAmt).focus(); return; } store.dispatch({ type: 'budget/set', category: k, amount: v }); } }, catIn, catAmt, h('button', { class: 'btn ghost', type: 'submit' }, 'Fijar')));
+    // movimientos recurrentes
+    const txRules = state.rules.filter(r => r.kind === 'tx');
+    const recCard = txRules.length ? h('section', { class: 'card', 'aria-labelledby': 'h-rec' }, h('h2', { id: 'h-rec' }, 'Movimientos recurrentes'), h('ul', { class: 'list' }, ...txRules.map(r => h('li', {}, h('div', { class: 'grow' }, h('div', { class: 'clip' }, r.template.note || r.template.category), h('div', { class: 'label' }, `${EVERY[r.every]} desde ${fmtLong(r.startOn)}`)),
+      h('span', { class: 'num' }, `${r.template.txType === 'income' ? '+' : '−'}${money(r.template.amount, c).replace('−', '')}`), h('button', { class: 'btn ghost small', 'aria-label': `Detener ${r.template.note || r.template.category}`, onclick: () => store.dispatch({ type: 'rule/remove', id: r.id }) }, 'Detener'))))) : null;
+    // importar CSV
+    const csvIn = h('input', { id: 'csv-file', type: 'file', accept: '.csv,text/csv,text/plain', class: 'sr-only', onchange: async e => { const fl = e.target.files[0]; if (!fl) return; csvPreview = importTransactions(await fl.text(), { existing: state.transactions }); e.target.value = ''; update(); } });
+    const csvCard = h('section', { class: 'card', 'aria-labelledby': 'h-csv' }, h('h2', { id: 'h-csv' }, 'Importar del banco (CSV)'),
+      h('p', { class: 'muted' }, 'Sube el estado de cuenta en CSV: se detectan fecha, descripción y monto (o cargo/abono), se asignan categorías y se omiten los duplicados.'),
+      h('div', { class: 'row', style: { marginTop: 'var(--s3)' } }, h('label', { class: 'btn ghost', for: 'csv-file', tabindex: 0, role: 'button', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); csvIn.click(); } } }, 'Elegir archivo CSV'), csvIn),
+      csvPreview && (csvPreview.error ? h('div', { class: 'err', role: 'alert', style: { marginTop: 'var(--s2)' } }, csvPreview.error)
+        : h('div', { style: { marginTop: 'var(--s3)' }, role: 'status' }, h('p', {}, `${csvPreview.items.length} movimientos nuevos · ${csvPreview.skipped} duplicados omitidos · ${csvPreview.errors.length} filas con problemas${csvPreview.errors.length ? ` (p. ej. fila ${csvPreview.errors[0].row}: ${csvPreview.errors[0].reason})` : ''}`),
+          h('div', { class: 'row', style: { marginTop: 'var(--s2)' } }, csvPreview.items.length > 0 && h('button', { id: 'csv-yes', class: 'btn', onclick: () => { const items = csvPreview.items; csvPreview = null; store.dispatch({ type: 'tx/addMany', items }); toast(`${items.length} movimientos importados`); } }, `Importar ${csvPreview.items.length}`), h('button', { class: 'btn ghost', onclick: () => { csvPreview = null; update(); } }, 'Cancelar')))));
+    return [head, kpis, h('div', { class: 'grid two' }, flow, catCard), h('div', { class: 'grid two' }, add, h('div', { class: 'stack' }, payCard, budCard, catBudCard)), recCard, csvCard, list].filter(Boolean);
   }
   update();
   return host;

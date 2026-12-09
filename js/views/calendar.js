@@ -1,4 +1,6 @@
-import { h } from '../ui/dom.js';
+import { h, toast } from '../ui/dom.js';
+import { toIcs, parseIcs } from '../analytics/ics.js';
+import { repeatSelect } from '../ui/repeat.js';
 import { stagger } from '../ui/motion.js';
 import { ring, bars } from '../ui/charts.js';
 import { addDays, weekStart, monthStart, daysInMonth, dow, fmtLong, monthName, range } from '../dates.js';
@@ -7,7 +9,7 @@ import { eventError, timeByKind, timeByProject, minutesBetween, layoutEvents } f
 import { areaScores } from '../analytics/scores.js';
 import { newId } from '../store.js';
 
-let mode = 'semana', anchor = null, selected = null;
+let mode = 'semana', anchor = null, selected = null, icsPreview = null;
 const KIND = { focus: ['foco', 'var(--a-tiempo)'], meeting: ['reunión', 'var(--mist)'], personal: ['personal', 'var(--brass)'] };
 const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const H0 = 6, H1 = 22, PX = 40;
@@ -46,10 +48,14 @@ export function render(ctx) {
     const err = h('div', { class: 'err', role: 'alert' });
     const f = { title: h('input', { id: 'ev-title', type: 'text', placeholder: 'Título', maxlength: 80, 'aria-label': 'Título del evento' }), date: h('input', { type: 'date', value: anchor, 'aria-label': 'Fecha' }),
       start: h('input', { type: 'time', value: '09:00', 'aria-label': 'Inicio' }), end: h('input', { type: 'time', value: '10:00', 'aria-label': 'Fin' }),
-      kind: h('select', { 'aria-label': 'Tipo' }, ...Object.entries(KIND).map(([k, [l]]) => h('option', { value: k }, l))), proj: h('select', { 'aria-label': 'Proyecto' }, h('option', { value: '' }, 'Sin proyecto'), ...state.projects.map(p => h('option', { value: p.id }, p.name))) };
-    const form = h('form', { class: 'inline', novalidate: true, onsubmit: e => { e.preventDefault(); const ev = { title: f.title.value, date: f.date.value, start: f.start.value, end: f.end.value }; const m = eventError(ev); if (m) { err.textContent = m; return; } store.dispatch({ type: 'event/add', id: newId('e'), ...ev, title: ev.title.trim(), kind: f.kind.value, projectId: f.proj.value || null }); } },
-      f.title, f.date, f.start, f.end, f.kind, f.proj, h('button', { class: 'btn', type: 'submit' }, 'Agendar'));
-    const add = h('section', { class: 'card', 'aria-labelledby': 'h-ev' }, h('h2', { id: 'h-ev' }, 'Agendar evento o bloque'), form, err);
+      kind: h('select', { 'aria-label': 'Tipo' }, ...Object.entries(KIND).map(([k, [l]]) => h('option', { value: k }, l))), rep: repeatSelect('Repetición del evento'), proj: h('select', { 'aria-label': 'Proyecto' }, h('option', { value: '' }, 'Sin proyecto'), ...state.projects.map(p => h('option', { value: p.id }, p.name))) };
+    const form = h('form', { class: 'inline', novalidate: true, onsubmit: e => { e.preventDefault(); const ev = { title: f.title.value, date: f.date.value, start: f.start.value, end: f.end.value }; const m = eventError(ev); if (m) { err.textContent = m; return; } if (f.rep.value) { store.dispatch({ type: 'rule/add', rule: { kind: 'event', every: f.rep.value, startOn: ev.date, template: { title: ev.title.trim(), start: ev.start, end: ev.end, kind: f.kind.value, projectId: f.proj.value || null } } }); return; } store.dispatch({ type: 'event/add', id: newId('e'), ...ev, title: ev.title.trim(), kind: f.kind.value, projectId: f.proj.value || null }); } },
+      f.title, f.date, f.start, f.end, f.kind, f.proj, f.rep, h('button', { class: 'btn', type: 'submit' }, 'Agendar'));
+    const icsIn = h('input', { id: 'ics-file', type: 'file', accept: '.ics,text/calendar', class: 'sr-only', onchange: async e => { const fl = e.target.files[0]; if (!fl) return; const r = parseIcs(await fl.text()); const have = new Set(state.events.map(x => `${x.date}|${x.start}|${x.title}`)); icsPreview = { events: r.events.filter(x => !have.has(`${x.date}|${x.start}|${x.title}`)), skipped: r.skipped, dup: r.events.filter(x => have.has(`${x.date}|${x.start}|${x.title}`)).length }; e.target.value = ''; update(); } });
+    const exportIcs = () => { const url = URL.createObjectURL(new Blob([toIcs(state.events, today)], { type: 'text/calendar' })); const a = h('a', { href: url, download: `astrolabio-${today}.ics` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Calendario exportado (.ics)'); };
+    const icsRow = h('div', { class: 'row', style: { marginTop: 'var(--s3)' } }, h('button', { class: 'btn ghost small', onclick: exportIcs }, 'Exportar .ics'), h('label', { class: 'btn ghost small', for: 'ics-file', tabindex: 0, role: 'button', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); icsIn.click(); } } }, 'Importar .ics'), icsIn,
+      icsPreview && h('span', { role: 'status', class: 'row' }, h('span', { class: 'label' }, `${icsPreview.events.length} eventos nuevos · ${icsPreview.dup} repetidos · ${icsPreview.skipped} omitidos (todo el día o sin hora)`), icsPreview.events.length > 0 && h('button', { id: 'ics-yes', class: 'btn small', onclick: () => { const evs = icsPreview.events; icsPreview = null; store.dispatch({ type: 'event/addMany', events: evs }); toast(`${evs.length} eventos importados`); } }, 'Importar'), h('button', { class: 'btn ghost small', onclick: () => { icsPreview = null; update(); } }, 'Cancelar')));
+    const add = h('section', { class: 'card', 'aria-labelledby': 'h-ev' }, h('h2', { id: 'h-ev' }, 'Agendar evento o bloque'), form, err, icsRow);
 
     return [head, h('div', { class: 'cal-layout' }, h('div', { class: 'stack', style: { minWidth: 0 } }, grid, detail), side), add];
   }

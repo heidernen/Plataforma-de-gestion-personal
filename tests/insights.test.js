@@ -41,3 +41,9 @@ test('I3: hábito con muy pocos días no produce cruce', () => {
   for (const d of [addDays(T2, -2), addDays(T2, -1), T2]) { s.habitLogs.push({ habitId: 'y', date: d }); s.transactions.find(t => t.date === d).amount = 1; }
   assert.ok(!buildInsights(s, T2).some(i => i.area === 'cruce'));
 });
+
+test('presupuesto de categoría excedido genera un patrón de atención', () => {
+  const s = makeSeed('2026-12-09'); s.settings.categoryBudgets = { ocio: 10 };
+  const it = buildInsights(s, '2026-12-09').find(i => i.id === 'catbudget-ocio');
+  assert.ok(it); assert.equal(it.tone, 'atencion'); assert.equal(it.area, 'finanzas'); assert.match(it.title, /ocio/);
+});

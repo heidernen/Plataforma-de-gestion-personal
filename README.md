@@ -50,3 +50,10 @@ docs/superpowers/     diseño y plan de implementación
 ```
 
 Respeta `prefers-reduced-motion`, es navegable por teclado y funciona en móvil.
+
+## Especialización por sección
+- **Finanzas:** presupuesto mensual y por categoría (con avisos en Patrones), movimientos recurrentes, importación de estados de cuenta en CSV (detecta columnas, categoriza y omite duplicados).
+- **Calendario:** eventos recurrentes, exportar/importar `.ics` (Google, Outlook, Apple).
+- **Hoy:** pendientes repetibles, cierre del día (pasar abiertos a mañana, nota del día) y recordatorio de copia de seguridad.
+- **Hábitos:** metas de cantidad (p. ej. 8 vasos), pausas que no rompen la racha, metas semanales en constancia y racha.
+- **Sincronización:** no hay servidor; usa Ajustes → Exportar copia (el recordatorio avisa a las dos semanas).

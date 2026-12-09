@@ -1,3 +1,4 @@
+import { categoryBudgets } from './budgets.js';
 import { habitDates } from './habits.js';
 import { addDays, range, weekStart, diffDays } from '../dates.js';
 import { pearson, slope, pctChange } from './stats.js';
@@ -44,6 +45,12 @@ export function buildInsights(state, todayIso) {
   for (const h of state.habits) {
     const { n, unit } = habitStreak(h, habitDates(state, h), todayIso);
     if (n >= (unit === 'd' ? 5 : 3)) add({ id: `streak-${h.id}`, area: 'habitos', tone: 'positivo', title: `Racha de ${n} ${unit === 'd' ? 'días' : 'semanas'} en ${h.name}`, detail: 'Constancia sostenida: protege esta racha hoy.', strength: Math.min(1, n / 30 + 0.3) });
+  }
+
+  // 3b) Presupuestos por categoría excedidos o a punto de agotarse
+  for (const b of categoryBudgets(state, todayIso).filter(b => b.state !== 'ok')) {
+    add({ id: `catbudget-${b.category}`, area: 'finanzas', tone: 'atencion', title: b.state === 'over' ? `Superaste el presupuesto de ${b.category}` : `Casi agotas el presupuesto de ${b.category}`,
+      detail: `Llevas ${Math.round(b.used * 100)}% del límite mensual (${Math.round(b.spent)} de ${Math.round(b.budget)}).`, strength: Math.min(1, 0.5 + (b.used - 0.8)) });
   }
 
   // 4) Tareas vencidas

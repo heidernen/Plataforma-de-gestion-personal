@@ -32,7 +32,7 @@ function build(ctx, refresh) {
   const data = h('section', { class: 'card', 'aria-labelledby': 'h-data' }, h('h2', { id: 'h-data' }, 'Tus datos'),
     h('p', { class: 'muted', style: { marginBottom: 'var(--s3)' } }, 'Todo vive en este navegador. Exporta una copia para respaldarla o moverla a otro dispositivo.'),
     h('div', { class: 'row' },
-      h('button', { class: 'btn', onclick: () => { const url = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' })); const a = h('a', { href: url, download: `astrolabio-${today}.json` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Copia exportada'); } }, 'Exportar copia (JSON)'),
+      h('button', { class: 'btn', onclick: () => { const url = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' })); const a = h('a', { href: url, download: `astrolabio-${today}.json` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); store.dispatch({ type: 'settings/update', patch: { lastExport: today } }); toast('Copia exportada'); } }, 'Exportar copia (JSON)'),
       h('label', { class: 'btn ghost', for: 'import-file', tabindex: 0, role: 'button', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } }, 'Importar copia'), file),
     importAsk(), err);
 
