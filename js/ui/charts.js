@@ -26,14 +26,14 @@ export function sparkline(values, { color = 'var(--brass)', w = 160, h: hh = 40,
   return el;
 }
 
-export function heatmap(dates, endIso, weeks = 26, { color = 'var(--brass)', title = 'Actividad' } = {}) {
+export function heatmap(dates, endIso, weeks = 26, { color = 'var(--brass)', title = 'Actividad', onToggle = null } = {}) {
   const cell = 11, gap = 3, W = weeks * (cell + gap), H = 7 * (cell + gap);
   const el = svg(W, H, title);
   const start = addDays(weekStart(endIso), -7 * (weeks - 1));
   for (let c = 0; c < weeks; c++) for (let r = 0; r < 7; r++) {
     const d = addDays(start, c * 7 + r); if (d > endIso) continue;
     const on = dates.has(d);
-    const rect = s('rect', { x: c * (cell + gap), y: r * (cell + gap), width: cell, height: cell, rx: 3, fill: on ? color : 'rgba(255,255,255,.07)', class: 'fade-in', style: { animationDelay: `${c * 18}ms` } }, s('title', {}, `${fmtLong(d)}: ${on ? 'hecho' : 'sin registro'}`));
+    const rect = s('rect', { x: c * (cell + gap), y: r * (cell + gap), width: cell, height: cell, rx: 3, fill: on ? color : 'rgba(255,255,255,.07)', class: 'fade-in', style: { animationDelay: `${c * 18}ms`, cursor: onToggle ? 'pointer' : 'default' }, onclick: onToggle ? () => onToggle(d) : null }, s('title', {}, `${fmtLong(d)}: ${on ? 'hecho' : 'sin registro'}`));
     el.append(rect); attachTip(rect, `${fmtLong(d)}: ${on ? 'hecho' : 'sin registro'}`);
   }
   return el;
@@ -84,14 +84,14 @@ export function wheel(scores, { size = 280 } = {}) {
   return el;
 }
 
-export function bars(items, { currency = '', unit = '' } = {}) {
-  const W = 420, rowH = 30, L = 110, V = 64, H = Math.max(rowH, items.length * rowH);
+export function bars(items, { currency = '', unit = '', width = 420 } = {}) {
+  const W = width, rowH = 30, L = Math.round(W * 0.27), V = Math.round(W * 0.2), H = Math.max(rowH, items.length * rowH);
   const el = svg(W, H, 'Gráfico de barras');
   const max = Math.max(1, ...items.map(i => i.value));
   items.forEach((it, i) => {
     const y = i * rowH, bw = Math.max(2, ((W - L - V) * it.value) / max);
     const r = s('rect', { x: L, y: y + 8, width: bw, height: 12, rx: 4, fill: it.color || 'var(--brass)', style: { transformOrigin: `${L}px 0`, animation: 'grow 1s var(--ease) both', animationDelay: `${i * 60}ms`, transformBox: 'fill-box' } }, s('title', {}, `${it.label}: ${currency}${Math.round(it.value).toLocaleString('es-MX')}${unit}`));
-    el.append(s('text', { x: 0, y: y + 19, style: { fill: 'var(--ivory)' } }, trunc(it.label, 16)), r, s('text', { x: W, y: y + 19, 'text-anchor': 'end', style: { fill: 'var(--ivory)' } }, `${currency}${Math.round(it.value).toLocaleString('es-MX')}${unit}`));
+    el.append(s('text', { x: 0, y: y + 19, style: { fill: 'var(--ivory)' } }, trunc(it.label, W < 340 ? 11 : 16)), r, s('text', { x: W, y: y + 19, 'text-anchor': 'end', style: { fill: 'var(--ivory)' } }, `${currency}${Math.round(it.value).toLocaleString('es-MX')}${unit}`));
     attachTip(r, `${it.label}: ${currency}${Math.round(it.value).toLocaleString('es-MX')}${unit}`);
   });
   return el;

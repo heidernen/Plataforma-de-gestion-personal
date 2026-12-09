@@ -1,0 +1,85 @@
+import { h } from '../ui/dom.js';
+import { stagger } from '../ui/motion.js';
+import { ring, bars } from '../ui/charts.js';
+import { addDays, weekStart, monthStart, daysInMonth, dow, fmtLong, monthName, range } from '../dates.js';
+import { hours } from '../format.js';
+import { eventError, timeByKind, timeByProject, minutesBetween } from '../analytics/time.js';
+import { areaScores } from '../analytics/scores.js';
+import { newId } from '../store.js';
+
+let mode = 'semana', anchor = null, selected = null;
+const KIND = { focus: ['foco', 'var(--a-tiempo)'], meeting: ['reunión', 'var(--mist)'], personal: ['personal', 'var(--brass)'] };
+const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+const H0 = 6, H1 = 22, PX = 40;
+
+export function render(ctx) {
+  const { store, today } = ctx;
+  anchor ??= today;
+  const host = h('div', { class: 'stack' });
+  let first = ctx.animate;
+  const update = () => { host.replaceChildren(...build()); if (first) { stagger(host); first = false; } };
+  const shift = n => { anchor = mode === 'semana' ? addDays(anchor, 7 * n) : addDays(monthStart(anchor), n < 0 ? -1 : daysInMonth(anchor)); selected = null; update(); };
+
+  function build() {
+    const state = store.get(); const proj = id => state.projects.find(p => p.id === id);
+    const ws = weekStart(anchor), we = addDays(ws, 6), ms = monthStart(anchor), me = addDays(ms, daysInMonth(anchor) - 1);
+    const [rs, re] = mode === 'semana' ? [ws, we] : [ms, me];
+    const label = mode === 'semana' ? `${fmtLong(ws)} – ${fmtLong(we)}` : `${monthName(ms)} ${ms.slice(0, 4)}`;
+
+    const head = h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Calendario'), h('p', { class: 'num first-cap' }, label)),
+      h('div', { class: 'row' }, h('div', { class: 'tabs', role: 'group', 'aria-label': 'Vista' }, ...['semana', 'mes'].map(m => h('button', { 'aria-pressed': mode === m, onclick: () => { mode = m; selected = null; update(); } }, m === 'semana' ? 'Semana' : 'Mes'))),
+        h('button', { class: 'btn ghost small', 'aria-label': 'Anterior', onclick: () => shift(-1) }, '‹'), h('button', { class: 'btn ghost small', onclick: () => { anchor = today; update(); } }, 'Hoy'), h('button', { class: 'btn ghost small', 'aria-label': 'Siguiente', onclick: () => shift(1) }, '›')));
+
+    const grid = mode === 'semana' ? weekGrid(state, ws) : monthGrid(state, ms);
+    const sel = state.events.find(e => e.id === selected);
+    const detail = sel && h('section', { class: 'card hero' }, h('div', { class: 'row spread' }, h('div', {}, h('h3', {}, sel.title), h('p', { class: 'muted' }, `${fmtLong(sel.date)} · ${sel.start}–${sel.end} · ${KIND[sel.kind][0]}${proj(sel.projectId) ? ` · ${proj(sel.projectId).name}` : ''}`)),
+      h('button', { class: 'btn danger small', onclick: () => { selected = null; store.dispatch({ type: 'event/remove', id: sel.id }); } }, 'Eliminar evento')));
+
+    const kind = timeByKind(state, rs, re), byProj = timeByProject(state, rs, re), sc = areaScores(state, mode === 'semana' ? we : me > today ? today : me);
+    const side = h('aside', { class: 'card', 'aria-labelledby': 'h-time' }, h('h2', { id: 'h-time' }, 'Tu tiempo'),
+      h('div', { class: 'row', style: { marginBottom: 'var(--s3)' } }, ring(sc.tiempo, { label: 'brillo', size: 84, title: `Brillo de tiempo ${sc.tiempo} de 100` }), h('div', { class: 'label' }, 'Meta: 10 h de foco por semana')),
+      bars(Object.entries(kind).map(([k, v]) => ({ label: KIND[k][0], value: v, color: KIND[k][1] })), { unit: ' min', width: 270 }),
+      byProj.length ? [h('h3', { style: { margin: 'var(--s4) 0 var(--s2)' } }, 'Por proyecto'), bars(byProj.map(p => ({ label: proj(p.projectId)?.name || 'Sin proyecto', value: p.minutes, color: proj(p.projectId)?.color })), { unit: ' min', width: 270 })] : null,
+      h('p', { class: 'label', style: { marginTop: 'var(--s3)' } }, `Total: ${hours(Object.values(kind).reduce((a, b) => a + b, 0))}`));
+
+    // alta
+    const err = h('div', { class: 'err', role: 'alert' });
+    const f = { title: h('input', { id: 'ev-title', type: 'text', placeholder: 'Título', maxlength: 80, 'aria-label': 'Título del evento' }), date: h('input', { type: 'date', value: anchor, 'aria-label': 'Fecha' }),
+      start: h('input', { type: 'time', value: '09:00', 'aria-label': 'Inicio' }), end: h('input', { type: 'time', value: '10:00', 'aria-label': 'Fin' }),
+      kind: h('select', { 'aria-label': 'Tipo' }, ...Object.entries(KIND).map(([k, [l]]) => h('option', { value: k }, l))), proj: h('select', { 'aria-label': 'Proyecto' }, h('option', { value: '' }, 'Sin proyecto'), ...state.projects.map(p => h('option', { value: p.id }, p.name))) };
+    const form = h('form', { class: 'inline', novalidate: true, onsubmit: e => { e.preventDefault(); const ev = { title: f.title.value, date: f.date.value, start: f.start.value, end: f.end.value }; const m = eventError(ev); if (m) { err.textContent = m; return; } store.dispatch({ type: 'event/add', id: newId('e'), ...ev, title: ev.title.trim(), kind: f.kind.value, projectId: f.proj.value || null }); } },
+      f.title, f.date, f.start, f.end, f.kind, f.proj, h('button', { class: 'btn', type: 'submit' }, 'Agendar'));
+    const add = h('section', { class: 'card', 'aria-labelledby': 'h-ev' }, h('h2', { id: 'h-ev' }, 'Agendar evento o bloque'), form, err);
+
+    return [head, h('div', { class: 'cal-layout' }, h('div', { class: 'stack', style: { minWidth: 0 } }, grid, detail), side), add];
+  }
+
+  function weekGrid(state, ws) {
+    const days = range(ws, addDays(ws, 6)), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+    const hourLabels = Array.from({ length: H1 - H0 }, (_, i) => h('div', { class: 'hl', style: { height: `${PX}px` } }, `${String(H0 + i).padStart(2, '0')}:00`));
+    const cols = days.map((d, i) => {
+      const tasks = state.tasks.filter(t => !t.done && t.due === d);
+      const evs = state.events.filter(e => e.date === d);
+      return h('div', { class: `day${d === today ? ' today' : ''}` },
+        h('div', { class: 'dh' }, h('strong', {}, `${DIAS[i]} ${d.slice(8)}`), tasks.length > 0 && h('span', { class: 'chip', title: tasks.map(t => t.title).join('\n') }, `${tasks.length} tarea${tasks.length > 1 ? 's' : ''}`)),
+        h('div', { class: 'dc', style: { height: `${(H1 - H0) * PX}px` } },
+          ...evs.map(e => { const a = Math.max(H0 * 60, minutesBetween('00:00', e.start)), b = Math.min(H1 * 60, minutesBetween('00:00', e.end)); const [kl, kc] = KIND[e.kind] || KIND.personal;
+            return h('button', { class: `ev${selected === e.id ? ' sel' : ''}`, style: { top: `${((a - H0 * 60) / 60) * PX}px`, height: `${Math.max(20, ((b - a) / 60) * PX - 2)}px`, '--k': kc }, 'aria-label': `${e.title}, ${e.start} a ${e.end}, ${kl}`, onclick: () => { selected = selected === e.id ? null : e.id; update(); } }, h('span', { class: 'clip' }, e.title), h('small', {}, `${e.start}–${e.end}`)); }),
+          d === today && nowMin >= H0 * 60 && nowMin <= H1 * 60 && h('div', { class: 'now', style: { top: `${((nowMin - H0 * 60) / 60) * PX}px` }, 'aria-hidden': 'true' })));
+    });
+    return h('section', { class: 'card week', 'aria-label': 'Semana' }, h('div', { class: 'wk' }, h('div', { class: 'hours' }, h('div', { class: 'dh' }), ...hourLabels), ...cols));
+  }
+
+  function monthGrid(state, ms) {
+    const lead = dow(ms), total = Math.ceil((lead + daysInMonth(ms)) / 7) * 7;
+    const cells = Array.from({ length: total }, (_, i) => {
+      const d = addDays(ms, i - lead); const inM = d.startsWith(ms.slice(0, 7));
+      const n = state.events.filter(e => e.date === d).length, t = state.tasks.filter(x => !x.done && x.due === d).length;
+      return h('button', { class: `mc${inM ? '' : ' out'}${d === today ? ' today' : ''}`, 'aria-label': `${fmtLong(d)}: ${n} eventos, ${t} tareas`, onclick: () => { mode = 'semana'; anchor = d; selected = null; update(); } },
+        h('span', { class: 'num' }, d.slice(8)), n > 0 && h('span', { class: 'chip', style: { color: 'var(--a-tiempo)' } }, `${n} ev`), t > 0 && h('span', { class: 'chip' }, `${t} tar`));
+    });
+    return h('section', { class: 'card', 'aria-label': 'Mes' }, h('div', { class: 'mgrid' }, ...DIAS.map(d => h('div', { class: 'label', style: { textAlign: 'center' } }, d)), ...cells));
+  }
+  update();
+  return host;
+}

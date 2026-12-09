@@ -1,0 +1,28 @@
+import { h } from '../ui/dom.js';
+import { stagger } from '../ui/motion.js';
+import { heatmap } from '../ui/charts.js';
+import { areaGlyph } from '../areas.js';
+import { addDays } from '../dates.js';
+import { pct } from '../format.js';
+import { currentStreak, longestStreak, adherence } from '../analytics/streaks.js';
+
+export function render(ctx) {
+  const { store, state, today } = ctx;
+  const name = h('input', { id: 'new-habit', type: 'text', placeholder: 'Nuevo hábito (p. ej. Caminar 20 min)', maxlength: 50, 'aria-label': 'Nombre del hábito' });
+  const target = h('select', { 'aria-label': 'Frecuencia objetivo' }, h('option', { value: 'daily' }, 'Todos los días'), ...[2, 3, 4, 5, 6].map(n => h('option', { value: n }, `${n} días por semana`)));
+  const head = h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Hábitos'), h('p', {}, 'Toca un día del mapa para marcarlo o desmarcarlo.')),
+    h('form', { class: 'inline', onsubmit: e => { e.preventDefault(); if (!name.value.trim()) { name.focus(); return; } store.dispatch({ type: 'habit/add', name: name.value.trim(), target: target.value === 'daily' ? 'daily' : Number(target.value) }); } }, name, target, h('button', { class: 'btn', type: 'submit' }, 'Crear hábito')));
+
+  const cards = state.habits.map(hb => {
+    const dates = state.habitLogs.filter(l => l.habitId === hb.id).map(l => l.date), set = new Set(dates);
+    const done = set.has(today), a30 = adherence(dates, addDays(today, -29), today);
+    return h('section', { class: 'card', 'aria-label': `Hábito ${hb.name}` },
+      h('div', { class: 'row spread' }, h('div', { class: 'row grow' }, h('input', { type: 'checkbox', class: 'check', checked: done, 'aria-label': `${hb.name}: ${done ? 'hecho hoy' : 'pendiente hoy'}`, onchange: () => store.dispatch({ type: 'habit/toggle', habitId: hb.id, date: today }) }), areaGlyph('habitos', { size: 16 }), h('h2', { class: 'clip' }, hb.name)),
+        h('div', { class: 'row' }, h('span', { class: 'chip good num' }, `racha ${currentStreak(dates, today)}`), h('span', { class: 'chip num' }, `mejor ${longestStreak(dates)}`), h('span', { class: 'chip' }, hb.target === 'daily' ? 'diario' : `${hb.target} días/sem`))),
+      h('div', { style: { margin: 'var(--s3) 0 var(--s2)' } }, h('div', { class: 'row spread label num' }, h('span', {}, 'Constancia (30 días)'), h('span', {}, pct(a30))), h('div', { class: 'bar' }, h('i', { style: { width: `${a30 * 100}%`, background: 'var(--a-habitos)' } }))),
+      h('div', { style: { overflowX: 'auto', paddingBottom: '4px' } }, h('div', { style: { minWidth: '380px' } }, heatmap(set, today, 26, { color: 'var(--a-habitos)', title: `Mapa de 26 semanas de ${hb.name}`, onToggle: d => store.dispatch({ type: 'habit/toggle', habitId: hb.id, date: d }) }))));
+  });
+  const root = h('div', { class: 'stack' }, head, cards.length ? h('div', { class: 'grid two' }, ...cards) : h('div', { class: 'card empty' }, h('strong', {}, 'Aún no tienes hábitos'), 'Crea el primero arriba; unos pocos bien elegidos pesan más que muchos.'));
+  if (ctx.animate) stagger(root);
+  return root;
+}
