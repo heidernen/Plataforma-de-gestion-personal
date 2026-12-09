@@ -63,7 +63,7 @@ export function render(ctx) {
   const root = h('div', { class: 'stack' },
     h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Constelación'), h('p', {}, 'Cada línea es un vínculo real entre áreas; las punteadas son patrones que descubrimos en tus datos.'))),
     h('div', { class: 'cal-layout' },
-      h('section', { class: 'card', 'aria-label': 'Mapa de interconexiones' }, svg, detail, !hasLinks && h('p', { class: 'label', style: { marginTop: 'var(--s2)' } }, 'Aún no hay vínculos: asigna proyecto a tus tareas, gastos y eventos para ver cómo se conectan tus áreas.')),
+      h('section', { class: 'card', 'aria-label': 'Mapa de interconexiones' }, h('div', { class: 'const-scroll' }, svg), detail, !hasLinks && h('p', { class: 'label', style: { marginTop: 'var(--s2)' } }, 'Aún no hay vínculos: asigna proyecto a tus tareas, gastos y eventos para ver cómo se conectan tus áreas.')),
       h('aside', { class: 'stack' }, h('section', { class: 'card' }, h('h2', {}, 'Brillo por área'), wheel(state.projects.length || state.habits.length ? Object.fromEntries(g.nodes.filter(n => n.kind === 'area').map(n => [n.id, n.score])) : Object.fromEntries(AREA_IDS.map(a => [a, 0])))),
         h('section', { class: 'card' }, h('h2', {}, 'Brillo en 8 semanas'), sparkline(series, { w: 240, h: 56, title: `Brillo medio de las últimas 8 semanas: ${series.join(', ')}` }), h('div', { class: 'row spread label num', style: { marginTop: '6px' } }, h('span', {}, `hace 7 sem: ${series[0]}`), h('span', {}, `esta semana: ${series.at(-1)}`))))));
   if (ctx.animate) stagger(root);
