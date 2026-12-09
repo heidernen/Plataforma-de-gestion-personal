@@ -15,7 +15,7 @@ const svg = (w, h2, title, extra = {}) => s('svg', { class: 'chart', viewBox: `0
 const trunc = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 
 export function sparkline(values, { color = 'var(--brass)', w = 160, h: hh = 40, title = 'Tendencia' } = {}) {
-  const el = svg(w, hh, title);
+  const el = svg(w, hh, title, { style: { width: `${w}px`, maxWidth: '100%', flex: 'none' } });
   if (!values.length) return el;
   const max = Math.max(...values), min = Math.min(...values), span = max - min || 1, pad = 3;
   const pts = values.map((v, i) => [pad + (i * (w - pad * 2)) / Math.max(1, values.length - 1), hh - pad - ((v - min) / span) * (hh - pad * 2)]);
