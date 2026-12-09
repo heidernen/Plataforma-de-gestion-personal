@@ -1,2 +1,7 @@
 .proj { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.proj-card { text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: var(--s3); transition: transform .3s var(--ease), border-color .3s; }
+.proj-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
+.proj-card.sel { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass), 0 10px 40px rgba(233, 196, 106, .12); }
+.proj-card .chip { align-self: flex-start; }
+.proj-stats { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }

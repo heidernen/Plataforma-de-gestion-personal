@@ -4,6 +4,7 @@ import { makeSeed, emptyState } from './seed.js';
 const KEY = 'astrolabio.v1';
 const COLLECTIONS = ['projects', 'tasks', 'events', 'ideas', 'habits', 'habitLogs', 'transactions', 'upcoming', 'reviews'];
 let counter = 0;
+export const newId = p => uid(p);
 const uid = p => `${p}${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 function valid(x) {
@@ -23,18 +24,18 @@ export function createStore(storage, todayIso = realToday(), opts = {}) {
   const rm = (key, id) => { state[key] = state[key].filter(x => x.id !== id); };
 
   const reducers = {
-    'task/add': a => state.tasks.push({ id: uid('k'), title: a.title, projectId: a.projectId ?? null, due: a.due ?? null, done: false, doneOn: null, estMin: a.estMin ?? 30, priority: a.priority ?? 2, habitId: a.habitId ?? null }),
+    'task/add': a => state.tasks.push({ id: a.id ?? uid('k'), title: a.title, projectId: a.projectId ?? null, due: a.due ?? null, done: false, doneOn: null, estMin: a.estMin ?? 30, priority: a.priority ?? 2, habitId: a.habitId ?? null }),
     'task/toggle': a => upd('tasks', a.id, t => ({ ...t, done: !t.done, doneOn: t.done ? null : todayIso })),
     'task/update': a => upd('tasks', a.id, t => ({ ...t, ...a.patch })),
     'task/remove': a => rm('tasks', a.id),
-    'project/add': a => state.projects.push({ id: uid('p'), name: a.name, area: a.area ?? 'proyectos', color: a.color ?? '#E9C46A', status: 'active' }),
+    'project/add': a => state.projects.push({ id: a.id ?? uid('p'), name: a.name, area: a.area ?? 'proyectos', color: a.color ?? '#E9C46A', status: 'active' }),
     'project/update': a => upd('projects', a.id, p => ({ ...p, ...a.patch })),
     'project/remove': a => { rm('projects', a.id); state.tasks = state.tasks.map(t => (t.projectId === a.id ? { ...t, projectId: null } : t)); },
     'event/add': a => state.events.push({ id: uid('e'), title: a.title, date: a.date, start: a.start, end: a.end, kind: a.kind ?? 'personal', projectId: a.projectId ?? null }),
     'event/update': a => upd('events', a.id, e => ({ ...e, ...a.patch })),
     'event/remove': a => rm('events', a.id),
     'idea/add': a => state.ideas.push({ id: uid('i'), text: a.text, createdOn: todayIso, tags: a.tags ?? [], status: 'inbox' }),
-    'idea/promote': a => upd('ideas', a.id, i => ({ ...i, status: 'promoted' })),
+    'idea/promote': a => upd('ideas', a.id, i => ({ ...i, status: 'promoted', promotedTo: a.to ?? null })),
     'idea/archive': a => upd('ideas', a.id, i => ({ ...i, status: 'archived' })),
     'idea/remove': a => rm('ideas', a.id),
     'habit/add': a => state.habits.push({ id: uid('h'), name: a.name, icon: a.icon ?? 'star', target: a.target ?? 'daily' }),

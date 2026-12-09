@@ -45,3 +45,15 @@ test('empty:true crea estado vacío válido', () => {
   const s = createStore(mem(), TODAY, { empty: true });
   assert.deepEqual(s.get().tasks, []); assert.equal(s.get().version, 1);
 });
+
+test('task/add y project/add respetan el id entregado', () => {
+  const s = createStore(mem(), TODAY, { empty: true });
+  s.dispatch({ type: 'project/add', id: 'pX', name: 'P' }); s.dispatch({ type: 'task/add', id: 'kX', title: 'T', projectId: 'pX' });
+  assert.equal(s.get().projects[0].id, 'pX'); assert.equal(s.get().tasks[0].id, 'kX');
+});
+test('idea/promote guarda a dónde fue promovida', () => {
+  const s = createStore(mem(), TODAY, { empty: true });
+  s.dispatch({ type: 'idea/add', text: 'x' }); const id = s.get().ideas[0].id;
+  s.dispatch({ type: 'idea/promote', id, to: { kind: 'task', id: 'kX' } });
+  assert.equal(s.get().ideas[0].status, 'promoted'); assert.deepEqual(s.get().ideas[0].promotedTo, { kind: 'task', id: 'kX' });
+});
