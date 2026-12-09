@@ -8,6 +8,7 @@ import { money, hours } from '../format.js';
 import { areaScores } from '../analytics/scores.js';
 import { buildInsights } from '../analytics/insights.js';
 import { monthSummary, dailySeries, nextPayments } from '../analytics/finance.js';
+import { habitDates } from '../analytics/habits.js';
 import { habitStreak } from '../analytics/streaks.js';
 
 const greeting = () => { const hr = new Date().getHours(); return hr < 6 ? 'Buenas noches' : hr < 12 ? 'Buenos días' : hr < 20 ? 'Buenas tardes' : 'Buenas noches'; };
@@ -67,7 +68,7 @@ function agenda({ state, today }) {
 function habitos({ store, state, today }) {
   return h('section', { class: 'card', 'aria-labelledby': 'h-hab' }, h('h2', { id: 'h-hab' }, 'Hábitos de hoy'),
     state.habits.length ? h('ul', { class: 'list' }, ...state.habits.map(hb => {
-      const dates = state.habitLogs.filter(l => l.habitId === hb.id).map(l => l.date), done = dates.includes(today), streak = habitStreak(hb, dates, today).n;
+      const dates = habitDates(state, hb), done = dates.includes(today), streak = habitStreak(hb, dates, today).n;
       return h('li', {}, h('input', { id: `h-${hb.id}`, type: 'checkbox', class: 'check', checked: done, 'aria-label': `${hb.name}: ${done ? 'hecho' : 'pendiente'}`, onchange: () => store.dispatch({ type: 'habit/toggle', habitId: hb.id, date: today }) }),
         areaGlyph('habitos', { size: 14 }), h('span', { class: 'grow clip' }, hb.name), streak > 0 && h('span', { class: 'chip good num' }, `🔥 racha ${streak}`));
     })) : h('div', { class: 'empty' }, h('strong', {}, 'Sin hábitos'), 'Crea tu primer hábito en la sección Hábitos.'));

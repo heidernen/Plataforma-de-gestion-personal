@@ -1,12 +1,17 @@
 import { addDays, diffDays, weekStart } from '../dates.js';
+import { pauseDays } from './habits.js';
 
 const uniq = dates => [...new Set(dates)].sort();
 
-export function currentStreak(dates, todayIso) {
+/** Racha de días seguidos; los días de `skip` (pausas) no la rompen ni suman. */
+export function currentStreak(dates, todayIso, skip = new Set()) {
   const set = new Set(dates);
   let d = set.has(todayIso) ? todayIso : addDays(todayIso, -1);
   let n = 0;
-  while (set.has(d)) { n++; d = addDays(d, -1); }
+  for (let guard = 0; guard < 4000; guard++) {
+    if (set.has(d)) n++; else if (!skip.has(d)) break;
+    d = addDays(d, -1);
+  }
   return n;
 }
 
@@ -37,5 +42,5 @@ export function weeklyStreak(dates, todayIso, perWeek) {
 
 /** Racha de un hábito según su meta: días seguidos (diario) o semanas seguidas (n por semana). */
 export function habitStreak(habit, dates, todayIso) {
-  return habit.target === 'daily' ? { n: currentStreak(dates, todayIso), unit: 'd' } : { n: weeklyStreak(dates, todayIso, Number(habit.target) || 1), unit: 'sem' };
+  return habit.target === 'daily' ? { n: currentStreak(dates, todayIso, pauseDays(habit)), unit: 'd' } : { n: weeklyStreak(dates, todayIso, Number(habit.target) || 1), unit: 'sem' };
 }

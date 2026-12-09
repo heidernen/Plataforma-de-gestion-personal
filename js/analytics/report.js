@@ -1,3 +1,4 @@
+import { habitDates } from './habits.js';
 import { addDays, weekStart, monthStart, daysInMonth, fmtLong, monthName, diffDays } from '../dates.js';
 import { pctChange } from './stats.js';
 import { adherence } from './streaks.js';
@@ -20,7 +21,7 @@ function metrics(state, a, b) {
   const ingreso = tx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
   const hechas = state.tasks.filter(t => t.done && t.doneOn && inR(t.doneOn)).length;
   const foco = state.events.filter(e => e.kind === 'focus' && inR(e.date)).reduce((s, e) => s + Math.max(0, toMin(e.end) - toMin(e.start)), 0);
-  const adh = state.habits.length ? state.habits.reduce((s, h) => s + adherence(state.habitLogs.filter(l => l.habitId === h.id).map(l => l.date), a, b, h.target), 0) / state.habits.length : 0;
+  const adh = state.habits.length ? state.habits.reduce((s, h) => s + adherence(habitDates(state, h), a, b, h.target), 0) / state.habits.length : 0;
   const hasData = tx.length > 0 || hechas > 0 || foco > 0 || state.habitLogs.some(l => inR(l.date)) || state.ideas.some(i => inR(i.createdOn));
   return { gasto, ingreso, hechas, foco, adh, hasData, tx };
 }

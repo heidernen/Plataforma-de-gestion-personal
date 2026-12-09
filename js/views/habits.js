@@ -5,6 +5,7 @@ import { areaGlyph } from '../areas.js';
 import { addDays } from '../dates.js';
 import { toast } from '../ui/dom.js';
 import { pct } from '../format.js';
+import { habitDates } from '../analytics/habits.js';
 import { habitStreak, longestStreak, adherence } from '../analytics/streaks.js';
 
 export function render(ctx) {
@@ -15,7 +16,7 @@ export function render(ctx) {
     h('form', { class: 'inline', onsubmit: e => { e.preventDefault(); if (!name.value.trim()) { name.focus(); return; } store.dispatch({ type: 'habit/add', name: name.value.trim(), target: target.value === 'daily' ? 'daily' : Number(target.value) }); } }, name, target, h('button', { class: 'btn', type: 'submit' }, 'Crear hábito')));
 
   const cards = state.habits.map(hb => {
-    const dates = state.habitLogs.filter(l => l.habitId === hb.id).map(l => l.date), set = new Set(dates);
+    const dates = habitDates(state, hb), set = new Set(dates);
     const done = set.has(today), a30 = adherence(dates, addDays(today, -29), today, hb.target);
     const day = h('input', { type: 'date', max: today, value: addDays(today, -1), 'aria-label': `Día a marcar en ${hb.name}` });
     const tools = h('div', { class: 'row', style: { marginTop: 'var(--s2)' } }, day,

@@ -1,3 +1,4 @@
+import { habitDates } from './habits.js';
 import { addDays, range, weekStart, diffDays } from '../dates.js';
 import { pearson, slope, pctChange } from './stats.js';
 import { habitStreak } from './streaks.js';
@@ -15,7 +16,7 @@ export function buildInsights(state, todayIso) {
   const registered = new Set(state.transactions.map(t => t.date)); // sin movimientos ≠ gasto 0
   const ocioPorDia = Object.fromEntries(days.map(d => [d, expenses(state, d, d).filter(t => t.category === 'ocio').reduce((a, t) => a + t.amount, 0)]));
   for (const h of state.habits) {
-    const logs = new Set(state.habitLogs.filter(l => l.habitId === h.id).map(l => l.date));
+    const logs = new Set(habitDates(state, h));
     const first = [...logs].sort()[0]; if (!first) continue;
     const win = days.filter(d => d >= first && registered.has(d));
     const x = win.map(d => (logs.has(d) ? 1 : 0)), y = win.map(d => ocioPorDia[d]);
@@ -41,7 +42,7 @@ export function buildInsights(state, todayIso) {
 
   // 3) Rachas activas
   for (const h of state.habits) {
-    const { n, unit } = habitStreak(h, state.habitLogs.filter(l => l.habitId === h.id).map(l => l.date), todayIso);
+    const { n, unit } = habitStreak(h, habitDates(state, h), todayIso);
     if (n >= (unit === 'd' ? 5 : 3)) add({ id: `streak-${h.id}`, area: 'habitos', tone: 'positivo', title: `Racha de ${n} ${unit === 'd' ? 'días' : 'semanas'} en ${h.name}`, detail: 'Constancia sostenida: protege esta racha hoy.', strength: Math.min(1, n / 30 + 0.3) });
   }
 

@@ -1,3 +1,4 @@
+import { habitDates } from './habits.js';
 import { addDays, monthStart, daysInMonth, weekStart } from '../dates.js';
 
 const clamp = v => Math.max(0, Math.min(100, Math.round(Number.isFinite(v) ? v : 0)));
@@ -27,7 +28,7 @@ export function areaScores(state, endIso) {
   const finanzas = !recent || expected <= 0 ? 0 : spent <= expected ? 100 : 100 - (spent / expected - 1) * 100;
 
   const hs = state.habits.map(h => {
-    const days = new Set(state.habitLogs.filter(l => l.habitId === h.id && inWin(l.date)).map(l => l.date)).size;
+    const days = new Set(habitDates(state, h).filter(inWin)).size;
     const goal = h.target === 'daily' ? 7 : Math.max(1, Number(h.target) || 1);
     return Math.min(1, days / goal);
   });

@@ -6,13 +6,13 @@ function rng(seed) { // mulberry32
 }
 
 export function emptyState() {
-  return { version: 1, settings: { currency: '$', monthlyBudget: 2000, name: '' }, projects: [], tasks: [], events: [], ideas: [], habits: [], habitLogs: [], transactions: [], upcoming: [], reviews: [] };
+  return { version: 1, settings: { currency: '$', monthlyBudget: 2000, name: '' }, projects: [], tasks: [], events: [], ideas: [], habits: [], habitLogs: [], transactions: [], upcoming: [], reviews: [], rules: [] };
 }
 
 export function makeSeed(todayIso) {
   const r = rng(20261209);
   const s = emptyState();
-  s.settings = { currency: '$', monthlyBudget: 2400, name: 'Viajero' };
+  s.settings = { currency: '$', monthlyBudget: 2400, name: 'Viajero', categoryBudgets: { comida: 350, ocio: 200, hogar: 400 }, lastExport: null };
   s.projects = [
     { id: 'p1', name: 'Lanzar mi portafolio', area: 'proyectos', color: '#E9C46A', status: 'active' },
     { id: 'p2', name: 'Curso de inglés', area: 'proyectos', color: '#6EC6E6', status: 'active' },

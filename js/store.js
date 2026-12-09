@@ -1,6 +1,8 @@
 import { today as realToday } from './dates.js';
 import { makeSeed, emptyState } from './seed.js';
 import { sanitizeState } from './sanitize.js';
+import { applyRules } from './analytics/rules.js';
+import { addDays } from './dates.js';
 
 const KEY = 'astrolabio.v1';
 let counter = 0;
@@ -21,7 +23,8 @@ export function createStore(storage, today = realToday, opts = {}) {
     state = parsed === undefined ? null : sanitizeState(parsed);
     if (!state) { backup(raw); notice = 'No pudimos leer tus datos guardados. Conservamos una copia de respaldo y empezamos con datos de ejemplo.'; }
   }
-  if (!state) { state = fresh(); save(); }
+  if (!state) state = fresh();
+  applyRules(state, nowIso()); save();
 
   const upd = (key, id, fn) => { state[key] = state[key].map(x => (x.id === id ? fn(x) : x)); };
   const rm = (key, id) => { state[key] = state[key].filter(x => x.id !== id); };
@@ -41,7 +44,7 @@ export function createStore(storage, today = realToday, opts = {}) {
     'idea/promote': a => upd('ideas', a.id, i => ({ ...i, status: 'promoted', promotedTo: a.to ?? null })),
     'idea/archive': a => upd('ideas', a.id, i => ({ ...i, status: 'archived' })),
     'idea/remove': a => rm('ideas', a.id),
-    'habit/add': a => state.habits.push({ id: uid('h'), name: a.name, icon: a.icon ?? 'star', target: a.target ?? 'daily' }),
+    'habit/add': a => state.habits.push({ id: uid('h'), name: a.name, icon: a.icon ?? 'star', target: a.target ?? 'daily', ...(a.goalQty > 0 ? { goalQty: a.goalQty, unit: a.unit ?? '' } : {}), pauses: [] }),
     'habit/toggle': a => { const has = state.habitLogs.some(l => l.habitId === a.habitId && l.date === a.date); state.habitLogs = has ? state.habitLogs.filter(l => !(l.habitId === a.habitId && l.date === a.date)) : [...state.habitLogs, { habitId: a.habitId, date: a.date }]; },
     'habit/update': a => upd('habits', a.id, x => ({ ...x, ...a.patch })),
     'habit/remove': a => { rm('habits', a.id); state.habitLogs = state.habitLogs.filter(l => l.habitId !== a.id); state.tasks = state.tasks.map(t => (t.habitId === a.id ? { ...t, habitId: null } : t)); },
@@ -51,6 +54,15 @@ export function createStore(storage, today = realToday, opts = {}) {
     'upcoming/add': a => state.upcoming.push({ id: uid('u'), title: a.title, amount: a.amount, due: a.due }),
     'upcoming/pay': a => { const u = state.upcoming.find(x => x.id === a.id); if (!u) return; rm('upcoming', a.id); state.transactions.push({ id: uid('t'), date: nowIso(), amount: u.amount, type: 'expense', category: 'pagos', note: u.title, projectId: null, recurring: false }); },
     'review/add': a => state.reviews.push({ id: uid('r'), period: a.period, start: a.start, answers: a.answers, createdOn: nowIso() }),
+    'rule/add': a => { state.rules.push({ id: uid('r'), kind: a.rule.kind, every: a.rule.every, startOn: a.rule.startOn, until: a.rule.until ?? null, lastGen: null, template: a.rule.template }); applyRules(state, nowIso()); },
+    'rule/remove': a => rm('rules', a.id),
+    'rules/run': () => applyRules(state, nowIso()),
+    'tx/addMany': a => { for (const t of a.items) state.transactions.push({ id: uid('t'), date: t.date, amount: t.amount, type: t.type, category: t.category, note: t.note ?? '', projectId: null, recurring: false }); },
+    'event/addMany': a => { for (const e of a.events) state.events.push({ id: uid('e'), title: e.title, date: e.date, start: e.start, end: e.end, kind: e.kind ?? 'personal', projectId: null }); },
+    'habit/log': a => { state.habitLogs = state.habitLogs.filter(l => !(l.habitId === a.habitId && l.date === a.date)); if (a.qty > 0) state.habitLogs.push({ habitId: a.habitId, date: a.date, qty: a.qty }); },
+    'habit/pause': a => upd('habits', a.id, x => ({ ...x, pauses: [...(x.pauses || []), { from: nowIso(), to: addDays(nowIso(), a.days - 1) }] })),
+    'habit/resume': a => upd('habits', a.id, x => ({ ...x, pauses: (x.pauses || []).map(p => (p.to >= nowIso() ? { ...p, to: addDays(nowIso(), -1) } : p)).filter(p => p.from <= p.to) })),
+    'budget/set': a => { const b = { ...(state.settings.categoryBudgets || {}) }; if (a.amount > 0) b[a.category] = a.amount; else delete b[a.category]; state.settings = { ...state.settings, categoryBudgets: b }; },
     'settings/update': a => { state.settings = { ...state.settings, ...a.patch }; }
   };
 
