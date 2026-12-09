@@ -35,7 +35,7 @@ export function render(ctx) {
         h('strong', { class: 'num', style: { minWidth: '9ch', textAlign: 'center', textTransform: 'capitalize' } }, `${monthName(month)} ${month.slice(0, 4)}`),
         h('button', { class: 'btn ghost small', 'aria-label': 'Mes siguiente', disabled: month >= monthStart(today), onclick: () => { month = shiftMonth(month, 1); catFilter = 'todas'; update(); } }, '›')));
 
-    const kpis = h('div', { class: 'grid three' },
+    const kpis = h('div', { class: 'grid three kpis' },
       kpi('Ingresos', ingreso, n => money(n, c)), kpi('Gastos', gasto, n => money(n, c)),
       kpi('Ahorro', ingreso - gasto, n => money(n, c)),
       h('div', { class: 'card' }, h('div', { class: 'label' }, 'Presupuesto usado'), h('div', { class: 'mid' }, used === null ? '—' : pct(used)),

@@ -31,7 +31,7 @@ export function render(ctx) {
 
     const report = h('section', { class: 'card hero', 'aria-labelledby': 'h-rep' },
       h('p', { class: 'label num' }, r.start === r.end ? fmtLong(r.start) : `${fmtLong(r.start)} – ${fmtLong(r.end)}`), h('h2', { id: 'h-rep', style: { fontSize: '1.8rem', margin: '4px 0 var(--s4)' } }, r.headline),
-      r.kpis.length ? h('div', { class: 'grid three' }, ...r.kpis.map(k => h('div', { class: 'kpi' }, h('div', { class: 'label' }, k.label), h('div', { class: 'mid' }, k.value), delta(k.delta, k.label === 'Gasto')))) : h('div', { class: 'empty' }, h('strong', {}, 'Sin datos todavía'), 'Registra tareas, hábitos o movimientos y vuelve: el informe se construye solo.'));
+      r.kpis.length ? h('div', { class: 'grid three kpis' }, ...r.kpis.map(k => h('div', { class: 'kpi' }, h('div', { class: 'label' }, k.label), h('div', { class: 'mid' }, k.value), delta(k.delta, k.label === 'Gasto')))) : h('div', { class: 'empty' }, h('strong', {}, 'Sin datos todavía'), 'Registra tareas, hábitos o movimientos y vuelve: el informe se construye solo.'));
 
     const parts = [head, report];
     if (r.sections.length) parts.push(h('div', { class: 'grid two' }, ...r.sections.map(sec => h('section', { class: 'card', 'aria-label': sec.title }, h('div', { class: 'card-head' }, h('h3', {}, sec.title), areaGlyph(sec.area, { size: 16 })), h('p', { class: 'muted' }, sec.body)))));

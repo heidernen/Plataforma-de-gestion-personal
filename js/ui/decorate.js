@@ -5,7 +5,7 @@ import { emptyArt } from './art.js';
 
 const ROUTE_EMOJI = { hoy: null, calendario: '🗓️', proyectos: '🚀', ideas: '💡', finanzas: '💰', habitos: '🌱', constelacion: '🌌', informes: '📜', ajustes: '⚙️' };
 const H2 = { 'h-pend': '✅', 'h-fin': '💰', 'h-ag': '🗓️', 'h-hab': '🌱', 'h-time': '⏳', 'h-ev': '📌', 'h-flow': '🌊', 'h-cat': '🏷️', 'h-add': '➕', 'h-list': '🧾', 'h-pay': '⏰', 'h-bud': '🎯',
-  'h-in': '📥', 'h-old': '🗂️', 'h-done': '🏁', 'h-ins': '🔍', 'h-sug': '🧭', 'h-revw': '✍️', 'h-hist': '📚', 'h-pref': '🎛️', 'h-data': '💾', 'h-reset': '🌅', 'h-cbud': '🧮', 'h-rec': '🔁', 'h-csv': '🏦', 'h-close': '🌙' };
+  'h-in': '📥', 'h-old': '🗂️', 'h-done': '🏁', 'h-ins': '🔍', 'h-sug': '🧭', 'h-revw': '✍️', 'h-hist': '📚', 'h-pref': '🎛️', 'h-data': '💾', 'h-reset': '🌅', 'h-cbud': '🧮', 'h-rec': '🔁', 'h-csv': '🏦', 'h-close': '🌙', 'h-install': '📱' };
 const dayEmoji = () => { const hr = new Date().getHours(); return hr < 6 ? '🌙' : hr < 12 ? '🌅' : hr < 19 ? '☀️' : '🌙'; };
 
 export function decorate(node, route) {

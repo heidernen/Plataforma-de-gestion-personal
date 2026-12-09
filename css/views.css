@@ -62,3 +62,14 @@ h1 { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 .toast-act { background: none; border: 0; color: var(--brass); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0 .25rem; min-height: 32px; }
 @media (max-width: 640px) { .hero-art .astrolabe { display: none; } }
 @media (prefers-reduced-motion: reduce) { .twinkle, .astro-ring { animation: none; } }
+
+/* ── Calendario móvil: tira de días y agenda ── */
+.daystrip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dchip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .5rem 0 .4rem; min-height: 64px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, .03); color: var(--mist); font: inherit; cursor: pointer; }
+.dchip small { font-size: .68rem; text-transform: capitalize; } .dchip strong { font-size: 1.05rem; color: var(--ivory); }
+.dchip.today strong { color: var(--brass); }
+.dchip.on { background: rgba(233, 196, 106, .16); border-color: var(--brass); }
+.dchip .pip { width: 5px; height: 5px; border-radius: 50%; background: var(--brass); }
+.ev-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 52px; padding: .5rem .8rem; border: 0; border-left: 4px solid var(--k); border-radius: 10px; background: color-mix(in srgb, var(--k) 18%, var(--veil-solid)); color: var(--ivory); font: inherit; text-align: left; cursor: pointer; }
+.ev-row.sel { outline: 2px solid var(--brass); }
+.ev-time { color: var(--mist); font-size: .85rem; white-space: nowrap; }

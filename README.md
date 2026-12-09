@@ -57,3 +57,12 @@ Respeta `prefers-reduced-motion`, es navegable por teclado y funciona en móvil.
 - **Hoy:** pendientes repetibles, cierre del día (pasar abiertos a mañana, nota del día) y recordatorio de copia de seguridad.
 - **Hábitos:** metas de cantidad (p. ej. 8 vasos), pausas que no rompen la racha, metas semanales en constancia y racha.
 - **Sincronización:** no hay servidor; usa Ajustes → Exportar copia (el recordatorio avisa a las dos semanas).
+
+## Instalar en el teléfono (PWA)
+
+Astrolabio es una app instalable y funciona sin conexión. Para instalarla hay que servirla por **https** (por ejemplo GitHub Pages o Vercel):
+
+- **Android (Chrome):** abre la URL → menú ⋮ → *Instalar app* (o el botón en Ajustes → "Instalar en tu teléfono").
+- **iPhone (Safari):** Compartir → *Añadir a pantalla de inicio*.
+
+**Datos:** se guardan en el dispositivo (localStorage) con un espejo en IndexedDB y almacenamiento persistente solicitado (Ajustes → "Proteger mis datos"). Si el navegador borra localStorage, se restauran desde el espejo. No hay servidor ni cuenta: usa *Exportar* en Ajustes para respaldos. Para local, `python3 -m http.server` y `?sw=1` activa el service worker.

@@ -1,4 +1,5 @@
-import { createStore } from './store.js';
+import { createStore, STORAGE_KEY } from './store.js';
+import { restoreIfMissing, startMirror, requestPersist } from './persist.js';
 import { today, fmtLong } from './dates.js';
 import { h, toast } from './ui/dom.js';
 import { startSky } from './ui/sky.js';
@@ -27,7 +28,17 @@ function pickStorage() {
   catch { const m = new Map(); return { memory: true, storage: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } } }; }
 }
 const { storage, memory } = pickStorage();
+await restoreIfMissing(storage, STORAGE_KEY); // si el navegador vació localStorage, recupera del espejo en IndexedDB
 const store = createStore(storage, today(), { empty: params.get('empty') === '1' });
+startMirror(store);
+requestPersist(); // pide que el navegador no borre los datos por falta de espacio
+
+// Instalación como app (Chrome/Android: "Instalar app"); la vista de Ajustes la ofrece.
+window.__install = { prompt: null };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__install.prompt = e; });
+addEventListener('appinstalled', () => { window.__install.prompt = null; toast('Astrolabio instalada'); });
+// Sin conexión: el service worker solo se registra en https (o con ?sw=1 para probar en local).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || params.get('sw') === '1')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 const view = document.getElementById('view');
 const sky = startSky(document.getElementById('sky'));
 document.getElementById('brand-glyph').append(glyph('star', { size: 22, color: 'var(--brass)' }));
@@ -46,15 +57,32 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ta
 
 const current = () => { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return NAV.find(n => n.key === k) || NAV[0]; };
 
-function buildNav(active) {
-  const nav = document.getElementById('nav'); nav.replaceChildren();
-  for (const n of NAV) {
-    const a = h('a', { href: `#/${n.key}`, 'aria-current': n.key === active.key ? 'page' : null }, n.area ? glyph(n.shape, { color: AREAS[n.area].color }) : glyph(n.shape, { color: 'var(--brass)' }), n.label);
-    if (n.key === 'informes' && reviewPending(store.get(), today())) a.append(h('span', { class: 'dot', title: 'Revisión semanal pendiente', role: 'img', 'aria-label': 'Revisión semanal pendiente' }));
-    nav.append(a);
-  }
-  document.getElementById('rail-foot').textContent = fmtLong(today());
+const PRIMARY = ['hoy', 'calendario', 'finanzas', 'habitos'];
+function navLink(n, active, cls = '') {
+  const a = h('a', { href: `#/${n.key}`, class: cls || null, 'aria-current': n.key === active.key ? 'page' : null }, n.area ? glyph(n.shape, { color: AREAS[n.area].color }) : glyph(n.shape, { color: 'var(--brass)' }), n.label);
+  if (n.key === 'informes' && reviewPending(store.get(), today())) a.append(h('span', { class: 'dot', title: 'Revisión semanal pendiente', role: 'img', 'aria-label': 'Revisión semanal pendiente' }));
+  return a;
 }
+function buildNav(active) {
+  const nav = document.getElementById('nav'); nav.replaceChildren(...NAV.map(n => navLink(n, active)));
+  document.getElementById('rail-foot').textContent = fmtLong(today());
+  // Móvil: 4 pestañas + "Más" (el resto en una hoja inferior)
+  const tabbar = document.getElementById('tabbar'), sheet = document.getElementById('sheet');
+  const secondary = NAV.filter(n => !PRIMARY.includes(n.key)), moreActive = secondary.some(n => n.key === active.key);
+  const pending = reviewPending(store.get(), today());
+  const more = h('button', { class: 'more', type: 'button', 'aria-expanded': String(!sheet.hidden), 'aria-controls': 'sheet', 'aria-current': moreActive ? 'page' : null, onclick: () => toggleSheet() }, glyph('cluster', { color: 'var(--brass)' }), 'Más', pending && h('span', { class: 'dot', 'aria-hidden': 'true' }));
+  tabbar.replaceChildren(...NAV.filter(n => PRIMARY.includes(n.key)).map(n => navLink(n, active)), more);
+  sheet.replaceChildren(...secondary.map(n => navLink(n, active)));
+}
+function toggleSheet(force) {
+  const sheet = document.getElementById('sheet'), more = document.querySelector('#tabbar .more'), open = force ?? sheet.hidden;
+  sheet.hidden = !open; if (more) more.setAttribute('aria-expanded', String(open));
+  if (open) sheet.querySelector('a')?.focus(); else if (force === false && sheet.contains(document.activeElement)) more?.focus();
+}
+document.getElementById('sheet').addEventListener('click', e => { if (e.target.closest('a')) toggleSheet(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('sheet').hidden) toggleSheet(false); });
+document.addEventListener('click', e => { const sh = document.getElementById('sheet'); if (!sh.hidden && !e.target.closest('#sheet, #tabbar .more')) toggleSheet(false); });
+matchMedia('(max-width: 640px)').addEventListener('change', () => render()); // la vista de calendario cambia entre móvil y escritorio
 
 let seq = 0;
 async function render({ transition = false } = {}) {

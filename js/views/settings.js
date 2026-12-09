@@ -1,5 +1,6 @@
 import { h, toast } from '../ui/dom.js';
 import { stagger } from '../ui/motion.js';
+import { requestPersist, isPersisted } from '../persist.js';
 
 let confirming = null; // 'blank' | 'demo' | null
 let pendingImport = null; // texto del JSON a importar, a la espera de confirmar
@@ -43,7 +44,22 @@ function build(ctx, refresh) {
     h('p', { class: 'muted', style: { marginBottom: 'var(--s3)' } }, 'Los datos de ejemplo te dejan explorar los análisis. Cuando quieras, empieza con tu propia información.'),
     h('div', { class: 'stack' }, h('div', {}, askBtn('demo', 'Restablecer datos de ejemplo', false)), h('div', {}, askBtn('blank', 'Empezar en blanco', true))));
 
-  const root = h('div', { class: 'stack' }, h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Ajustes'), h('p', {}, 'Tu observatorio, a tu medida.'))), prefs, data, reset);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const persistMsg = h('p', { class: 'label', role: 'status', style: { marginTop: 'var(--s2)' } });
+  isPersisted().then(p => { persistMsg.textContent = p ? '🔒 El navegador protege tus datos contra borrado automático.' : 'Tus datos aún no están protegidos contra borrado automático del navegador.'; });
+  const canPrompt = !!(window.__install && window.__install.prompt);
+  const install = h('section', { class: 'card', 'aria-labelledby': 'h-install' }, h('h2', { id: 'h-install' }, 'Instalar en tu teléfono'),
+    standalone ? h('p', { class: 'muted' }, '✅ Estás usando Astrolabio como app instalada.')
+      : h('div', { class: 'stack' },
+        h('p', { class: 'muted' }, 'Instálala para abrirla desde la pantalla de inicio, a pantalla completa y con soporte sin conexión.'),
+        canPrompt ? h('div', {}, h('button', { class: 'btn', onclick: async () => { const e = window.__install.prompt; window.__install.prompt = null; e.prompt(); await e.userChoice; refresh(); } }, 'Instalar app')) : null,
+        h('ol', { class: 'muted', style: { margin: 0, paddingLeft: '1.2rem' } },
+          h('li', {}, 'Android (Chrome): menú ⋮ → «Instalar app» o «Añadir a la pantalla de inicio».'),
+          h('li', {}, 'iPhone (Safari): botón Compartir → «Añadir a pantalla de inicio».'),
+          h('li', {}, 'Necesita abrirse desde una dirección https (por ejemplo, donde publiques la app).'))),
+    h('div', { class: 'row', style: { marginTop: 'var(--s3)' } }, h('button', { class: 'btn ghost small', onclick: async () => { const ok = await requestPersist(); persistMsg.textContent = ok ? '🔒 Almacenamiento protegido.' : 'El navegador no concedió protección (suele pasar al usarla instalada o con más uso).'; } }, 'Proteger mis datos')), persistMsg);
+
+  const root = h('div', { class: 'stack' }, h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Ajustes'), h('p', {}, 'Tu observatorio, a tu medida.'))), prefs, install, data, reset);
   if (ctx.animate) stagger(root);
   return root;
 }

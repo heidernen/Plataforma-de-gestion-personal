@@ -4,7 +4,8 @@ import { sanitizeState } from './sanitize.js';
 import { applyRules } from './analytics/rules.js';
 import { addDays } from './dates.js';
 
-const KEY = 'astrolabio.v1';
+export const STORAGE_KEY = 'astrolabio.v1';
+const KEY = STORAGE_KEY;
 let counter = 0;
 export const newId = p => uid(p);
 const uid = p => `${p}${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;

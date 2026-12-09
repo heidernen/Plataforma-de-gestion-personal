@@ -7,7 +7,11 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Astrolabio: tu observatorio personal para tiempo, proyectos, ideas, finanzas y hábitos. Todo se guarda en tu navegador.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Astrolabio">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Astrolabio · tu observatorio personal</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="css/tokens.css">
@@ -26,6 +30,8 @@
     </aside>
     <main id="view" tabindex="-1"></main>
   </div>
+  <nav class="tabbar" id="tabbar" aria-label="Secciones principales"></nav>
+  <div class="sheet" id="sheet" role="group" aria-label="Más secciones" hidden></div>
   <noscript><p style="padding:2rem;color:#EDE8DA">Astrolabio necesita JavaScript para funcionar. Actívalo en tu navegador y recarga la página.</p></noscript>
   <script type="module" src="js/main.js"></script>
 </body>

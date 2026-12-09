@@ -32,7 +32,8 @@ export function render(ctx) {
       h('div', { class: 'row' }, h('div', { class: 'tabs', role: 'group', 'aria-label': 'Vista' }, ...['semana', 'mes'].map(m => h('button', { 'aria-pressed': mode === m, onclick: () => { mode = m; selected = null; update(); } }, m === 'semana' ? 'Semana' : 'Mes'))),
         h('button', { class: 'btn ghost small', 'aria-label': 'Anterior', onclick: () => shift(-1) }, '‹'), h('button', { class: 'btn ghost small', onclick: () => { anchor = today; update(); } }, 'Hoy'), h('button', { class: 'btn ghost small', 'aria-label': 'Siguiente', onclick: () => shift(1) }, '›')));
 
-    const grid = mode === 'semana' ? weekGrid(state, ws) : monthGrid(state, ms);
+    const mobile = matchMedia('(max-width: 640px)').matches;
+    const grid = mode === 'semana' ? (mobile ? dayView(state, ws) : weekGrid(state, ws)) : monthGrid(state, ms);
     const sel = state.events.find(e => e.id === selected);
     const detail = sel && h('section', { class: 'card hero' }, h('div', { class: 'row spread' }, h('div', {}, h('h3', {}, sel.title), h('p', { class: 'muted' }, `${fmtLong(sel.date)} · ${sel.start}–${sel.end} · ${KIND[sel.kind][0]}${proj(sel.projectId) ? ` · ${proj(sel.projectId).name}` : ''}`)),
       h('button', { class: 'btn danger small', onclick: () => { selected = null; store.dispatch({ type: 'event/remove', id: sel.id }); } }, 'Eliminar evento')));
@@ -58,6 +59,22 @@ export function render(ctx) {
     const add = h('section', { class: 'card', 'aria-labelledby': 'h-ev' }, h('h2', { id: 'h-ev' }, 'Agendar evento o bloque'), form, err, icsRow);
 
     return [head, h('div', { class: 'cal-layout' }, h('div', { class: 'stack', style: { minWidth: 0 } }, grid, detail), side), add];
+  }
+
+  /** Móvil: tira de 7 días + agenda del día seleccionado (la cuadrícula semanal no cabe en el teléfono). */
+  function dayView(state, ws) {
+    const days = range(ws, addDays(ws, 6));
+    if (!days.includes(anchor)) anchor = ws;
+    const evs = state.events.filter(e => e.date === anchor).sort((a, b) => a.start.localeCompare(b.start)), tasks = state.tasks.filter(t => !t.done && t.due === anchor);
+    const strip = h('div', { class: 'daystrip', role: 'group', 'aria-label': 'Día de la semana' }, ...days.map((d, i) => {
+      const n = state.events.filter(e => e.date === d).length + state.tasks.filter(t => !t.done && t.due === d).length;
+      return h('button', { class: `dchip${d === anchor ? ' on' : ''}${d === today ? ' today' : ''}`, 'aria-pressed': d === anchor, 'aria-label': `${fmtLong(d)}${n ? `, ${n} cosas` : ''}`, onclick: () => { anchor = d; selected = null; update(); } }, h('small', {}, DIAS[i]), h('strong', {}, d.slice(8)), h('i', { class: 'pip', style: { opacity: n ? 1 : 0 } }));
+    }));
+    return h('section', { class: 'card', 'aria-label': 'Agenda del día' }, strip, h('h3', { style: { margin: 'var(--s4) 0 var(--s2)' } }, fmtLong(anchor)),
+      evs.length || tasks.length ? h('ul', { class: 'list' },
+        ...evs.map(e => { const [kl, kc] = KIND[e.kind] || KIND.personal; return h('li', {}, h('button', { class: `ev-row${selected === e.id ? ' sel' : ''}`, style: { '--k': kc }, onclick: () => { selected = selected === e.id ? null : e.id; update(); } }, h('span', { class: 'num ev-time' }, `${e.start}–${e.end}`), h('span', { class: 'grow clip' }, e.title), h('span', { class: 'chip' }, kl))); }),
+        ...tasks.map(t => h('li', {}, h('input', { id: `ct-${t.id}`, type: 'checkbox', class: 'check', 'aria-label': `Completar: ${t.title}`, onchange: () => store.dispatch({ type: 'task/toggle', id: t.id }) }), h('span', { class: 'grow clip' }, t.title), h('span', { class: 'chip' }, 'tarea'))))
+        : h('div', { class: 'empty' }, h('strong', {}, 'Día libre'), 'No hay eventos ni tareas para este día.'));
   }
 
   function weekGrid(state, ws) {
