@@ -54,14 +54,14 @@ export function flowRiver(series, { currency = '$' } = {}) {
   const el = svg(W, H, 'Flujo diario de gastos e ingresos');
   if (!series.length) return el;
   const max = Math.max(1, ...series.map(d => d.expense)); const x = i => L + (i * (W - L - R)) / Math.max(1, series.length - 1); const y = v => T + (1 - v / max) * (H - T - B);
-  for (let i = 0; i <= 3; i++) { const v = (max * i) / 3, yy = y(v); el.append(s('line', { x1: L, x2: W - R, y1: yy, y2: yy, class: 'grid-line' }), s('text', { x: L - 6, y: yy + 3, 'text-anchor': 'end' }, `${currency}${Math.round(v).toLocaleString('es')}`)); }
+  for (let i = 0; i <= 3; i++) { const v = (max * i) / 3, yy = y(v); el.append(s('line', { x1: L, x2: W - R, y1: yy, y2: yy, class: 'grid-line' }), s('text', { x: L - 6, y: yy + 3, 'text-anchor': 'end' }, `${currency}${Math.round(v).toLocaleString('es-MX')}`)); }
   const d = series.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.expense).toFixed(1)}`).join('');
   el.append(s('path', { d: `${d}L${x(series.length - 1)} ${H - B}L${x(0)} ${H - B}Z`, fill: 'var(--a-habitos)', opacity: .14, class: 'fade-in' }),
     s('path', { d, fill: 'none', stroke: 'var(--a-habitos)', 'stroke-width': 2, 'stroke-linejoin': 'round', pathLength: 1, class: 'draw' }));
   series.forEach((p, i) => {
-    if (p.income > 0) { const c = s('circle', { cx: x(i), cy: y(Math.min(max, p.income)), r: 6, fill: 'var(--a-finanzas)', stroke: 'var(--ink)', 'stroke-width': 2, class: 'fade-in' }, s('title', {}, `${fmtLong(p.date)}: ingreso ${currency}${Math.round(p.income).toLocaleString('es')}`)); el.append(c); attachTip(c, `${fmtLong(p.date)}: ingreso ${currency}${Math.round(p.income).toLocaleString('es')}`); }
+    if (p.income > 0) { const c = s('circle', { cx: x(i), cy: y(Math.min(max, p.income)), r: 6, fill: 'var(--a-finanzas)', stroke: 'var(--ink)', 'stroke-width': 2, class: 'fade-in' }, s('title', {}, `${fmtLong(p.date)}: ingreso ${currency}${Math.round(p.income).toLocaleString('es-MX')}`)); el.append(c); attachTip(c, `${fmtLong(p.date)}: ingreso ${currency}${Math.round(p.income).toLocaleString('es-MX')}`); }
     const hit = s('rect', { x: x(i) - (W - L - R) / series.length / 2, y: T, width: (W - L - R) / series.length, height: H - T - B, fill: 'transparent' });
-    el.append(hit); attachTip(hit, `${fmtLong(p.date)}: gasto ${currency}${Math.round(p.expense).toLocaleString('es')}`);
+    el.append(hit); attachTip(hit, `${fmtLong(p.date)}: gasto ${currency}${Math.round(p.expense).toLocaleString('es-MX')}`);
   });
   const step = Math.max(1, Math.ceil(series.length / 6));
   series.forEach((p, i) => { if (i % step === 0) el.append(s('text', { x: x(i), y: H - 6, 'text-anchor': 'middle' }, p.date.slice(8))); });
@@ -90,9 +90,9 @@ export function bars(items, { currency = '', unit = '' } = {}) {
   const max = Math.max(1, ...items.map(i => i.value));
   items.forEach((it, i) => {
     const y = i * rowH, bw = Math.max(2, ((W - L - V) * it.value) / max);
-    const r = s('rect', { x: L, y: y + 8, width: bw, height: 12, rx: 4, fill: it.color || 'var(--brass)', style: { transformOrigin: `${L}px 0`, animation: 'grow 1s var(--ease) both', animationDelay: `${i * 60}ms`, transformBox: 'fill-box' } }, s('title', {}, `${it.label}: ${currency}${Math.round(it.value).toLocaleString('es')}${unit}`));
-    el.append(s('text', { x: 0, y: y + 19, style: { fill: 'var(--ivory)' } }, trunc(it.label, 16)), r, s('text', { x: W, y: y + 19, 'text-anchor': 'end', style: { fill: 'var(--ivory)' } }, `${currency}${Math.round(it.value).toLocaleString('es')}${unit}`));
-    attachTip(r, `${it.label}: ${currency}${Math.round(it.value).toLocaleString('es')}${unit}`);
+    const r = s('rect', { x: L, y: y + 8, width: bw, height: 12, rx: 4, fill: it.color || 'var(--brass)', style: { transformOrigin: `${L}px 0`, animation: 'grow 1s var(--ease) both', animationDelay: `${i * 60}ms`, transformBox: 'fill-box' } }, s('title', {}, `${it.label}: ${currency}${Math.round(it.value).toLocaleString('es-MX')}${unit}`));
+    el.append(s('text', { x: 0, y: y + 19, style: { fill: 'var(--ivory)' } }, trunc(it.label, 16)), r, s('text', { x: W, y: y + 19, 'text-anchor': 'end', style: { fill: 'var(--ivory)' } }, `${currency}${Math.round(it.value).toLocaleString('es-MX')}${unit}`));
+    attachTip(r, `${it.label}: ${currency}${Math.round(it.value).toLocaleString('es-MX')}${unit}`);
   });
   return el;
 }

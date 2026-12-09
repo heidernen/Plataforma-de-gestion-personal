@@ -1,6 +1,6 @@
 export const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function countUp(el, to, { format = n => Math.round(n).toLocaleString('es'), ms = 900 } = {}) {
+export function countUp(el, to, { format = n => Math.round(n).toLocaleString('es-MX'), ms = 900 } = {}) {
   if (reduced() || !Number.isFinite(to)) { el.textContent = format(to); return; }
   const t0 = performance.now();
   const step = now => {
