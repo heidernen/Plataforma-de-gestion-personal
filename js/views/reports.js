@@ -43,7 +43,7 @@ export function render(ctx) {
   }
 
   function review(state) {
-    const target = reviewTarget(today), done = state.reviews.some(r => r.period === 'week' && r.start === target), pend = reviewPending(state, today);
+    const target = reviewTarget(today, state), done = state.reviews.some(r => r.period === 'week' && r.start === target), pend = reviewPending(state, today);
     const st = STEPS[step], last = step === STEPS.length - 1;
     const area = h('textarea', { id: 'review-text', rows: 4, maxlength: 600, placeholder: st.hint, 'aria-label': st.title, value: draft[st.key], oninput: e => { draft[st.key] = e.target.value; } });
     const rep = buildReport(state, 'week', addDays(target, 6));

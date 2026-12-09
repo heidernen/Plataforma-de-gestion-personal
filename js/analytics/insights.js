@@ -1,6 +1,6 @@
 import { addDays, range, weekStart, diffDays } from '../dates.js';
 import { pearson, slope, pctChange } from './stats.js';
-import { currentStreak } from './streaks.js';
+import { habitStreak } from './streaks.js';
 import { money } from '../format.js';
 
 const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
@@ -41,8 +41,8 @@ export function buildInsights(state, todayIso) {
 
   // 3) Rachas activas
   for (const h of state.habits) {
-    const n = currentStreak(state.habitLogs.filter(l => l.habitId === h.id).map(l => l.date), todayIso);
-    if (n >= 5) add({ id: `streak-${h.id}`, area: 'habitos', tone: 'positivo', title: `Racha de ${n} días en ${h.name}`, detail: 'Constancia sostenida: protege esta racha hoy.', strength: Math.min(1, n / 30 + 0.3) });
+    const { n, unit } = habitStreak(h, state.habitLogs.filter(l => l.habitId === h.id).map(l => l.date), todayIso);
+    if (n >= (unit === 'd' ? 5 : 3)) add({ id: `streak-${h.id}`, area: 'habitos', tone: 'positivo', title: `Racha de ${n} ${unit === 'd' ? 'días' : 'semanas'} en ${h.name}`, detail: 'Constancia sostenida: protege esta racha hoy.', strength: Math.min(1, n / 30 + 0.3) });
   }
 
   // 4) Tareas vencidas

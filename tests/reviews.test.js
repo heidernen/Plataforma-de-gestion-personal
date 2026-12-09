@@ -9,10 +9,16 @@ test('en lunes el objetivo es la semana que acaba de terminar', () => assert.equ
 test('usuario sin actividad no tiene revisión pendiente', () => assert.equal(reviewPending(emptyState(), '2026-12-09'), false));
 test('con actividad y sin revisión está pendiente; con revisión ya no', () => {
   const s = makeSeed('2026-12-09'); assert.equal(reviewPending(s, '2026-12-09'), true);
-  s.reviews.push({ id: 'r', period: 'week', start: reviewTarget('2026-12-09'), answers: { wins: 'a', lessons: 'b', focus: 'c' }, createdOn: '2026-12-09' });
+  for (const start of ['2026-11-23', '2026-11-30']) s.reviews.push({ id: 'r' + start, period: 'week', start, answers: { wins: 'a', lessons: 'b', focus: 'c' }, createdOn: '2026-12-09' });
   assert.equal(reviewPending(s, '2026-12-09'), false);
 });
 test('una revisión de otra semana no cuenta', () => {
   const s = makeSeed('2026-12-09'); s.reviews.push({ id: 'r', period: 'week', start: '2026-11-23', answers: {}, createdOn: '2026-11-30' });
+  assert.equal(reviewPending(s, '2026-12-09'), true);
+});
+
+test('una semana saltada sigue pendiente aunque ya se revisara la siguiente', () => {
+  const s = makeSeed('2026-12-09'); s.reviews.push({ id: 'r', period: 'week', start: '2026-11-30', answers: {}, createdOn: '2026-12-08' });
+  assert.equal(reviewTarget('2026-12-09', s), '2026-11-23');
   assert.equal(reviewPending(s, '2026-12-09'), true);
 });

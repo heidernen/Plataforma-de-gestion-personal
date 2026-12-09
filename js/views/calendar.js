@@ -35,7 +35,7 @@ export function render(ctx) {
     const detail = sel && h('section', { class: 'card hero' }, h('div', { class: 'row spread' }, h('div', {}, h('h3', {}, sel.title), h('p', { class: 'muted' }, `${fmtLong(sel.date)} · ${sel.start}–${sel.end} · ${KIND[sel.kind][0]}${proj(sel.projectId) ? ` · ${proj(sel.projectId).name}` : ''}`)),
       h('button', { class: 'btn danger small', onclick: () => { selected = null; store.dispatch({ type: 'event/remove', id: sel.id }); } }, 'Eliminar evento')));
 
-    const kind = timeByKind(state, rs, re), byProj = timeByProject(state, rs, re), sc = areaScores(state, mode === 'semana' ? we : me > today ? today : me);
+    const kind = timeByKind(state, rs, re), byProj = timeByProject(state, rs, re), sc = areaScores(state, mode === 'semana' ? (we > today ? today : we) : me > today ? today : me);
     const side = h('aside', { class: 'card', 'aria-labelledby': 'h-time' }, h('h2', { id: 'h-time' }, 'Tu tiempo'),
       h('div', { class: 'row', style: { marginBottom: 'var(--s3)' } }, ring(sc.tiempo, { label: 'brillo', size: 84, title: `Brillo de tiempo ${sc.tiempo} de 100` }), h('div', { class: 'label' }, 'Meta: 10 h de foco por semana')),
       bars(Object.entries(kind).map(([k, v]) => ({ label: KIND[k][0], value: v, color: KIND[k][1] })), { unit: ' min', width: 270 }),

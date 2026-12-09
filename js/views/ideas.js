@@ -29,7 +29,7 @@ export function render(ctx) {
   const old = i => {
     const to = i.promotedTo, link = to && (to.kind === 'project' ? projOf(to.id) : taskOf(to.id));
     return h('li', {}, h('span', { class: 'grow clip', title: i.text }, i.text),
-      i.status === 'promoted' ? h('a', { class: 'chip good', href: to?.kind === 'project' ? '#/proyectos' : '#/proyectos' }, link ? `${to.kind === 'project' ? 'Proyecto' : 'Tarea'}: ${(link.name || link.title).slice(0, 30)}` : 'Promovida') : h('span', { class: 'chip' }, 'Archivada'),
+      i.status === 'promoted' ? h('a', { class: 'chip good', href: to?.kind === 'project' || (link && link.projectId) ? '#/proyectos' : '#/hoy' }, link ? `${to.kind === 'project' ? 'Proyecto' : 'Tarea'}: ${(link.name || link.title).slice(0, 30)}` : 'Promovida') : h('span', { class: 'chip' }, 'Archivada'),
       h('button', { class: 'btn ghost small', 'aria-label': `Eliminar idea ${i.text.slice(0, 30)}`, onclick: () => store.dispatch({ type: 'idea/remove', id: i.id }) }, '✕'));
   };
 

@@ -33,6 +33,17 @@ const sky = startSky(document.getElementById('sky'));
 document.getElementById('brand-glyph').append(glyph('star', { size: 22, color: 'var(--brass)' }));
 window.__astrolabio = { store };
 
+// Tras reemplazar todos los datos (importar/restablecer) las vistas arrancan limpias: nueva instancia de módulo.
+let epoch = 0;
+for (const m of ['reset', 'importJson']) { const f = store[m]; store[m] = (...a) => { const r = f.apply(store, a); if (m === 'reset' || (r && r.ok)) epoch++; return r; }; }
+
+// Borradores: el texto a medio escribir sobrevive a re-renders ajenos; se descarta al enviar o cambiar de sección.
+const drafts = new Map();
+const isText = t => t.id && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && ['text', 'number', 'search', 'date'].includes(t.type || 'text')));
+document.addEventListener('input', e => { if (isText(e.target)) drafts.set(e.target.id, e.target.value); });
+document.addEventListener('submit', () => drafts.clear(), true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') drafts.clear(); }, true);
+
 const current = () => { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return NAV.find(n => n.key === k) || NAV[0]; };
 
 function buildNav(active) {
@@ -52,13 +63,14 @@ async function render({ transition = false } = {}) {
   const y = scrollY;
   let node;
   try {
-    const mod = await import(`./views/${route.file}.js`);
+    const mod = await import(`./views/${route.file}.js${epoch ? `?v=${epoch}` : ''}`);
     node = mod.render({ store, state: store.get(), today: today(), animate: transition, navigate: hash => { location.hash = hash; } });
   } catch (err) {
     console.error(err);
-    node = h('section', { class: 'card' }, h('h1', {}, route.label), h('p', { class: 'muted' }, err && err.code === 'ERR_MODULE_NOT_FOUND' || /Failed to fetch|Cannot find|Unable to resolve/i.test(String(err)) ? 'Esta sección llega pronto.' : `No se pudo mostrar esta sección: ${err.message}`));
+    node = h('section', { class: 'card' }, h('h1', {}, route.label), h('p', { class: 'muted' }, (err && err.code === 'ERR_MODULE_NOT_FOUND') || /Failed to fetch|Cannot find|Unable to resolve/i.test(String(err)) ? 'Esta sección llega pronto.' : `No se pudo mostrar esta sección: ${err.message}`));
   }
   if (my !== seq) return;
+  if (transition) drafts.clear(); else for (const [id, v] of drafts) { const el = node.querySelector && node.querySelector(`#${id}`); if (el && !el.value) el.value = v; }
   try { decorate(node, route); } catch (e) { console.error(e); }
   hideTip();
   const swap = () => { view.replaceChildren(node); try { buildNav(route); } catch (e) { console.error(e); } document.title = `${route.label} · Astrolabio`; sky.setGlow(route.area || null); if (!transition) scrollTo(0, y); };
